@@ -304,7 +304,24 @@ kbd {
   gap: 16px;
 }
 .champion-title {
-  flex: 1;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.champion-download {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.detail-update-badge {
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  color: light-dark(#805111, #f3c982);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 .champion-title h2 {
   font-size: 25px;
@@ -680,7 +697,7 @@ progress {
   .table-wrap {
     padding: 0 15px;
   }
-  .champion-header > button {
+  .champion-download {
     margin-left: auto;
   }
   .data-note {
@@ -861,9 +878,6 @@ progress {
 .compact-augments .augment-name {
   gap: 9px;
 }
-.compact-augments .augment-name small {
-  margin-top: 2px;
-}
 .overview-build {
   margin-top: 20px;
   padding-top: 18px;
@@ -898,21 +912,35 @@ progress {
   }
 }
 
+.overview-augments {
+  container-type: inline-size;
+}
 .overview-augment-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-.overview-augment-grid > :only-child {
-  grid-column: 1 / -1;
+.overview-augment-grid h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
 }
-@media (max-width: 740px) {
+.overview-augment-grid h4.silver {
+  color: light-dark(#45556c, #c7d6ed);
+}
+.overview-augment-grid h4.gold {
+  color: light-dark(#76500a, #ffcf78);
+}
+.overview-augment-grid h4.prismatic {
+  color: light-dark(#743598, #dfb3ff);
+}
+.overview-augment-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+@container (max-width: 580px) {
   .overview-augment-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .overview-augment-grid > :nth-child(2) thead {
-    display: none;
   }
 }
 
@@ -935,9 +963,14 @@ progress {
 }
 
 .detail-freshness {
-  padding: 10px 26px 0;
   color: #858391;
-  font-size: 11px;
+  font-size: 12px;
+}
+.detail-freshness summary {
+  padding: 4px 0 0;
+}
+.detail-freshness dl {
+  margin: 4px 0 0;
 }
 .metadata {
   color: #858391;
@@ -973,17 +1006,7 @@ progress {
 .global-metadata {
   margin-bottom: 12px;
 }
-.stale-build-note {
-  margin: 12px 26px 0;
-}
-@media (max-width: 650px) {
-  .detail-freshness {
-    padding: 10px 15px 0;
-  }
-  .stale-build-note {
-    margin: 12px 15px 0;
-  }
-}
+
 
 .champion-rating {
   display: flex;
@@ -1177,13 +1200,10 @@ header {
 .level-skills li {
   display: flex;
   align-items: center;
-  flex-direction: column;
   gap: 4px;
-  min-width: 24px;
 }
-.level-skills small {
-  color: #7c7b89;
-  font-size: 9px;
+.level-skills li > span {
+  color: var(--scan-muted);
 }
 .level-skills strong {
   display: grid;
@@ -1407,7 +1427,6 @@ header {
 }
 [data-theme="light"] .metadata dt,
 [data-theme="light"] .spell-pair small,
-[data-theme="light"] .level-skills small,
 [data-theme="light"] .item small,
 [data-theme="light"] .situational small,
 [data-theme="light"] .trios small,
@@ -1588,15 +1607,7 @@ header {
   opacity: 0.7;
   font-size: 11px;
 }
-.augment-description-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 26px;
-  font-size: 12px;
-}
+
 [data-theme="light"] .augment-tooltip {
   background: var(--light-panel);
   color: #302a3e;
@@ -1958,7 +1969,6 @@ header {
   font-weight: 700;
 }
 .overview h3 span,
-:root[data-theme] .level-skills small,
 :root[data-theme] .route-stat small,
 :root[data-theme] .build-heading > span,
 :root[data-theme] .overview-source,
@@ -1998,7 +2008,8 @@ header {
 }
 .overview-preparation .build-preparation {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: stretch;
   gap: 14px;
 }
 .overview-preparation .build-preparation > div {
@@ -2007,9 +2018,6 @@ header {
   background: var(--scan-surface);
   border: 1px solid var(--scan-border);
   border-radius: 8px;
-}
-.overview-preparation .preparation-skills {
-  grid-column: 1 / -1;
 }
 .overview-preparation .level-skills,
 .overview-preparation .spell-pairs,
@@ -2022,7 +2030,7 @@ header {
 .overview-preparation .spell-pairs {
   gap: 12px;
 }
-@media (max-width: 650px) {
+@media (max-width: 520px) {
   .overview-preparation .build-preparation {
     grid-template-columns: minmax(0, 1fr);
   }

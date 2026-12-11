@@ -10,7 +10,7 @@ import {
 import { Button } from "./ui/button";
 import { GameIcon } from "./GameIcon";
 import { descriptionText } from "../augment-description";
-import { encyclopediaAugments } from "../ui-model";
+import { encyclopediaAugments, sameDataPatch } from "../ui-model";
 
 const pageSize = 24;
 const rarityLabels: Record<string, string> = {
@@ -59,6 +59,7 @@ export function AugmentEncyclopedia({
     !!latestVersion &&
     catalog.version === latestVersion &&
     all.some((a: any) => a.description || a.tooltip);
+  const samePatch = sameDataPatch(catalog.version, latestVersion);
   function changePage(next: number) {
     PAGE(next);
     SELECT(null);
@@ -90,7 +91,9 @@ export function AugmentEncyclopedia({
             : all.length
               ? current
                 ? "도감 확인 · 무료"
-                : "도감 갱신 · 최대 1"
+                : samePatch
+                  ? "도감 다시 받기 · 최대 1"
+                  : "도감 갱신 · 최대 1"
               : "도감 받기 · 최대 1"}
         </Button>
       </div>
@@ -100,23 +103,23 @@ export function AugmentEncyclopedia({
           : "아직 저장된 도감이 없습니다."}
         {catalog.version &&
           (latestVersion
-            ? current
-              ? " · 최신"
+            ? samePatch
+              ? catalog.version === latestVersion
+                ? " · 최신"
+                : " · 같은 패치"
               : " · 업데이트 있음"
             : " · 최신 여부 미확인")}
       </div>
-      {catalog.version &&
-        latestVersion &&
-        catalog.version !== latestVersion && (
-          <div className="update-notice cache-update" role="status">
-            <span>
-              <strong>증강 도감 업데이트 필요</strong>
-              <br />
-              저장 버전 {catalog.version} → 최신 버전 {latestVersion}. 최신
-              설명을 받으려면 위의 ‘도감 갱신’을 눌러주세요.
-            </span>
-          </div>
-        )}
+      {catalog.version && latestVersion && !samePatch && (
+        <div className="update-notice cache-update" role="status">
+          <span>
+            <strong>증강 도감 업데이트 필요</strong>
+            <br />
+            저장 버전 {catalog.version} → 최신 버전 {latestVersion}. 최신 설명을
+            받으려면 위의 ‘도감 갱신’을 눌러주세요.
+          </span>
+        </div>
+      )}
       {!all.length ? (
         <div className="empty-small encyclopedia-empty">
           <p>도감 받기를 누르면 전체 증강 목록과 능력 설명을 저장합니다.</p>

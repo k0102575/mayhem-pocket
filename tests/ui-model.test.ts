@@ -4,11 +4,20 @@ import {
   commonBuildBoots,
   separateBuildBoots,
   championTiers,
+  sameDataPatch,
   matches,
-  summaryAugments,
+  summaryAugmentsByRarity,
   summaryCoreBuilds,
   secondarySummaryBuilds,
 } from "../src/ui-model";
+
+test("update notices ignore data revisions within the same patch", () => {
+  assert.equal(sameDataPatch("16.2.1", "16.2.2"), true);
+  assert.equal(sameDataPatch("16.2", "16.2.2"), true);
+  assert.equal(sameDataPatch("16.2.1", "16.3.1"), false);
+  assert.equal(sameDataPatch("16.2.1", "16.20.1"), false);
+  assert.equal(sameDataPatch("16.2.1", null), false);
+});
 
 test("champion search ignores whitespace while retaining initials and aliases", () => {
   for (const query of [
@@ -53,20 +62,25 @@ test("champion and augment initials accept IME-combined consonants", () => {
   assert.equal(matches("바루스", "바루"), true);
 });
 
-test("overview ranks ten augments independently and preserves input data", () => {
+test("overview limits each rarity to ten augments and keeps their original ranks", () => {
   const augments = Array.from({ length: 12 }, (_, i) => ({
     id: i,
-    stats: { rank: 12 - i },
+    rarityName: "silver",
+    stats: { rank: (12 - i) * 3 },
   }));
+  augments.push({ id: 12, rarityName: "gold", stats: { rank: 1 } });
   const copy = structuredClone(augments);
-  const summary = summaryAugments(augments);
+  const [silver, gold, prismatic] = summaryAugmentsByRarity(augments);
   assert.deepEqual(
-    summary.map((a) => a.stats.rank),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    silver.augments.map((a) => a.stats.rank),
+    [3, 6, 9, 12, 15, 18, 21, 24, 27, 30],
   );
+  assert.deepEqual(
+    gold.augments.map((a) => a.stats.rank),
+    [1],
+  );
+  assert.deepEqual(prismatic.augments, []);
   assert.deepEqual(augments, copy);
-  assert.deepEqual(summaryAugments(), []);
-  assert.equal(summaryAugments(augments.slice(0, 2)).length, 2);
 });
 
 test("overview shows three core build routes without truncating their items", () => {

@@ -1,4 +1,28 @@
 import { validRate } from "../server/normalize";
+
+export function basicSkillPriority(skillKeys: readonly string[] = []) {
+  const skills = ["Q", "W", "E"].map((key) => {
+    const ranks = skillKeys.flatMap((skill, index) =>
+      skill === key ? [index] : [],
+    );
+    return { key, ranks: ranks.length, maxedAt: ranks[4] ?? Infinity };
+  });
+  return skills
+    .filter((skill) => skill.ranks > 0)
+    .sort((a, b) => a.maxedAt - b.maxedAt || b.ranks - a.ranks)
+    .map((skill) => skill.key);
+}
+
+export function sameDataPatch(
+  saved: string | null | undefined,
+  latest: string | null | undefined,
+) {
+  if (!saved || !latest) return false;
+  const patch = (version: string) => version.match(/^\d+\.\d+(?=\.|$)/)?.[0];
+  const savedPatch = patch(saved);
+  return saved === latest || (!!savedPatch && savedPatch === patch(latest));
+}
+
 const initials = (value: string) =>
   [...value]
     .map((character) => {
@@ -35,10 +59,18 @@ export function matches(value: string, query: string) {
   const search = normalizeSearch(query);
   return source.includes(search) || initials(source).includes(search);
 }
-export function summaryAugments(augments: any[] = []) {
-  return [...augments]
-    .sort((a, b) => (a.stats?.rank ?? Infinity) - (b.stats?.rank ?? Infinity))
-    .slice(0, 10);
+export function summaryAugmentsByRarity(augments: any[] = []) {
+  return [
+    { rarity: "silver", label: "실버" },
+    { rarity: "gold", label: "골드" },
+    { rarity: "prismatic", label: "프리즘" },
+  ].map((group) => ({
+    ...group,
+    augments: augments
+      .filter((augment) => augment.rarityName === group.rarity)
+      .sort((a, b) => (a.stats?.rank ?? Infinity) - (b.stats?.rank ?? Infinity))
+      .slice(0, 10),
+  }));
 }
 function rankedBuilds(builds: any[] = []) {
   return [...builds].sort(

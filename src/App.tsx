@@ -29,15 +29,15 @@ import {
   commonBuildBoots,
   separateBuildBoots,
   championTiers,
+  basicSkillPriority,
+  sameDataPatch,
   matches,
-  summaryAugments,
+  summaryAugmentsByRarity,
   summaryBuild,
   summaryCoreBuilds,
   secondarySummaryBuilds,
 } from "./ui-model";
 import { validRate } from "../server/normalize";
-const patchVersion = (value: string | undefined) =>
-  value?.split(".").slice(0, 2).join(".");
 const pct = (n: any) =>
   typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1
     ? `${(n * 100).toFixed(2)}%`
@@ -142,9 +142,11 @@ function AugmentName({
         />
         <div>
           {a.name ?? a.id}
-          <small className={a.rarityName}>
-            {a.rarityDisplayName ?? a.rarityName}
-          </small>
+          {!compact && (
+            <small className={a.rarityName}>
+              {a.rarityDisplayName ?? a.rarityName}
+            </small>
+          )}
         </div>
       </div>
       {position &&
@@ -164,7 +166,8 @@ function AugmentName({
           >
             <strong>{a.name ?? a.id}</strong>
             <p>
-              {text || "저장된 설명이 없습니다. 증강 설명 받기를 눌러 주세요."}
+              {text ||
+                "저장된 설명이 없습니다. 증강 도감에서 설명을 받을 수 있습니다."}
             </p>
             {text && /\?|@[\w.]+@/.test(text) && (
               <small>일부 수치는 API에서 제공하지 않습니다.</small>
@@ -225,6 +228,41 @@ function AugmentTable({
       </table>
       {!augments.length && <div className="empty-small">{empty}</div>}
     </div>
+  );
+}
+function OverviewAugments({ augments }: { augments: any[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const gridId = useId();
+  const groups = summaryAugmentsByRarity(augments);
+  const canExpand = groups.some((group) => group.augments.length > 5);
+  return (
+    <section className="overview-augments" aria-labelledby="overview-augments">
+      <h3 id="overview-augments">등급별 추천 증강</h3>
+      <div className="overview-augment-grid" id={gridId}>
+        {groups.map((group) => (
+          <section key={group.rarity} aria-label={group.label}>
+            <h4 className={group.rarity}>{group.label}</h4>
+            <AugmentTable
+              augments={group.augments.slice(0, expanded ? 10 : 5)}
+              compact
+              empty="저장된 증강 정보가 없습니다."
+            />
+          </section>
+        ))}
+      </div>
+      {canExpand && (
+        <div className="overview-augment-actions">
+          <Button
+            variant="outline"
+            aria-expanded={expanded}
+            aria-controls={gridId}
+            onClick={() => setExpanded((current) => !current)}
+          >
+            {expanded ? "5개만 보기" : "등급별 10개 보기"}
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 function CoreItemImages({ items }: { items: any[] }) {
@@ -334,39 +372,9 @@ function BuildPreparation({ build }: { build: any }) {
   const spellPairs = (build?.summonerSpells ?? [])
     .filter((row: any) => row.spells?.length)
     .slice(0, 2);
-  const skills = build?.skillOrders?.[0]?.skillKeys ?? [];
-  const startingItems =
-    (build?.startingItems ?? [])
-      .filter((row: any) => Array.isArray(row.items) && row.items.length)
-      .sort((a: any, b: any) => (b.games ?? 0) - (a.games ?? 0))[0]?.items ??
-    [];
+  const skills = basicSkillPriority(build?.skillOrders?.[0]?.skillKeys);
   return (
     <div className="build-preparation">
-      <div className="preparation-spells">
-        <h4>시작 아이템</h4>
-        {startingItems.length ? (
-          <div className="spell-pairs">
-            <div
-              className="spell-pair"
-              role="group"
-              aria-label="시작 아이템 조합"
-            >
-              {startingItems.map((item: any, index: number) => (
-                <span key={index} title={item.name}>
-                  <Icon
-                    url={item.iconUrl}
-                    name={item.name ?? String(item.id)}
-                    size={32}
-                  />
-                  <small>{item.name ?? item.id}</small>
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <p>저장된 시작 아이템 정보가 없습니다.</p>
-        )}
-      </div>
       <div className="preparation-spells">
         <h4>소환사 주문</h4>
         {spellPairs.length ? (
@@ -396,12 +404,12 @@ function BuildPreparation({ build }: { build: any }) {
         )}
       </div>
       <div className="preparation-skills">
-        <h4>스킬 순서</h4>
+        <h4>스킬 마스터 순서</h4>
         {skills.length ? (
-          <ol className="level-skills" aria-label="레벨별 스킬 순서">
-            {skills.map((skill: string, index: number) => (
-              <li key={index} title={`${index + 1}레벨 ${skill}`}>
-                <small>{index + 1}</small>
+          <ol className="level-skills" aria-label="기본 스킬 마스터 순서">
+            {skills.map((skill, index) => (
+              <li key={skill}>
+                {index > 0 && <span aria-hidden="true">→</span>}
                 <strong>{skill}</strong>
               </li>
             ))}
@@ -782,24 +790,23 @@ export default function App() {
   const catalogUpdateAvailable =
     !!latestVersion &&
     !!status.catalogVersion &&
-    patchVersion(status.catalogVersion) !== patchVersion(latestVersion);
+    !sameDataPatch(status.catalogVersion, latestVersion);
   const currentVersion = detail?.meta?.dataVersion;
   const hasFullDetail =
     !!detail?.data && (!detail.data.rawOnly || !!detail.buildMeta);
   const fullDetailVersion = detail?.buildMeta?.dataVersion ?? currentVersion;
   const buildUpdateAvailable =
     !!detail?.buildStale &&
-    patchVersion(detail.buildMeta?.dataVersion) !==
-      patchVersion(currentVersion);
+    !sameDataPatch(detail.buildMeta?.dataVersion, currentVersion);
   const detailUpdateAvailable =
     hasFullDetail &&
     !!latestVersion &&
-    !!currentVersion &&
-    patchVersion(fullDetailVersion) !== patchVersion(latestVersion);
+    !!fullDetailVersion &&
+    !sameDataPatch(fullDetailVersion, latestVersion);
   const detailCurrent =
     hasFullDetail &&
     !!latestVersion &&
-    patchVersion(fullDetailVersion) === patchVersion(latestVersion);
+    sameDataPatch(fullDetailVersion, latestVersion);
   const d = detail?.data;
   const champ =
     d?.champion ??
@@ -851,7 +858,6 @@ export default function App() {
     [d?.builds],
   );
   const boots = commonBuildBoots(builds);
-  const overviewAugments = summaryAugments(describedAugments);
   const overviewCoreBuilds = summaryCoreBuilds(builds);
   const overviewBuild = summaryBuild(builds);
   const secondaryBuilds = secondarySummaryBuilds(builds);
@@ -948,7 +954,9 @@ export default function App() {
               ? "목록 확인 중…"
               : status.catalogVersion && status.catalogVersion === latestVersion
                 ? "목록 확인 · 무료"
-                : "목록 갱신 · 최대 1"}
+                : sameDataPatch(status.catalogVersion, latestVersion)
+                  ? "목록 다시 받기 · 최대 1"
+                  : "목록 갱신 · 최대 1"}
           </Button>
           <Button
             variant="outline"
@@ -993,7 +1001,11 @@ export default function App() {
               : latestVersion
                 ? status.catalogVersion === latestVersion
                   ? "목록 최신"
-                  : "새 데이터 있음 · 목록 갱신을 눌러주세요."
+                  : catalogUpdateAvailable
+                    ? "새 패치 데이터 있음 · 목록 갱신을 눌러주세요."
+                    : status.catalogVersion
+                      ? "같은 패치의 목록 사용 중"
+                      : "저장된 목록 없음"
                 : "최신 버전 확인 중"}
           </span>
           <span>서버 {latestVersion ?? "확인 불가"}</span>
@@ -1255,7 +1267,8 @@ export default function App() {
             <summary>승률 기준 자체 티어</summary>
             <p>
               전체 목록의 유효한 승률 순위 기준입니다. 검색·즐겨찾기와 무관하며
-              같은 승률은 같은 티어입니다.
+              같은 승률은 같은 티어입니다. 목록을 새로 받으면 티어도 갱신됩니다.
+              통계 기준일 {dateTime(status.catalogStatsDate)}.
             </p>
             <p>
               S 상위 10% · A 10~30% · B 30~70% · C 70~90% · D 하위 10%. 제공자의
@@ -1277,8 +1290,7 @@ export default function App() {
                     {!c.detailVersion
                       ? "상세 받기 필요"
                       : latestVersion &&
-                          patchVersion(c.detailVersion) !==
-                            patchVersion(latestVersion)
+                          !sameDataPatch(c.detailVersion, latestVersion)
                         ? "업데이트 필요"
                         : "다운로드 완료"}
                   </small>
@@ -1358,33 +1370,124 @@ export default function App() {
                       />
                     </button>
                   </h2>
+                  {d && (
+                    <div className="detail-freshness">
+                      <span>
+                        {hasFullDetail ? "마지막 다운로드" : "증강 다운로드"}{" "}
+                        {dateTime(
+                          (detail.buildCache ?? detail.cache)?.downloadedAt,
+                        )}
+                        {" · 데이터 "}
+                        {fullDetailVersion ?? "미제공"}
+                        {detailUpdateAvailable && ` → ${latestVersion}`}
+                      </span>
+                      <details className="metadata" key={id}>
+                        <summary>데이터 정보</summary>
+                        <dl>
+                          <div>
+                            <dt>패치 / 데이터 버전</dt>
+                            <dd>
+                              {detail.meta?.gamePatch ?? "미제공"} /{" "}
+                              {detail.meta?.dataVersion ?? "미제공"}
+                            </dd>
+                          </div>
+
+                          <div>
+                            <dt>챔피언 통계 출처</dt>
+                            <dd>CN / Tencent</dd>
+                          </div>
+                          <div>
+                            <dt>증강 출처</dt>
+                            <dd>추천 순위 CN / 승률 WORLD 업로드 표본</dd>
+                          </div>
+                          <div>
+                            <dt>챔피언·추천 기준일</dt>
+                            <dd>
+                              {d.champion?.stats?.date ??
+                                detail.meta?.statsDate ??
+                                "미제공"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>증강 승률 기준일</dt>
+                            <dd>{augmentDateText}</dd>
+                          </div>
+                          <div>
+                            <dt>제공자 생성</dt>
+                            <dd>{dateTime(detail.meta?.generatedAt)}</dd>
+                          </div>
+                          <div>
+                            <dt>빌드 패치</dt>
+                            <dd>{d.builds?.[0]?.patch ?? "미제공"}</dd>
+                          </div>
+                          <div>
+                            <dt>빌드 출처</dt>
+                            <dd>일반 칼바람 참고 데이터</dd>
+                          </div>
+                          {buildUpdateAvailable && (
+                            <>
+                              <div>
+                                <dt>이전 빌드 버전</dt>
+                                <dd>
+                                  {detail.buildMeta?.dataVersion ?? "미제공"}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>이전 빌드 다운로드</dt>
+                                <dd>
+                                  {dateTime(detail.buildCache?.downloadedAt)}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>빌드 제공자 생성</dt>
+                                <dd>
+                                  {dateTime(detail.buildMeta?.generatedAt)}
+                                </dd>
+                              </div>
+                            </>
+                          )}
+                        </dl>
+                      </details>
+                    </div>
+                  )}
                 </div>
                 <div className="metric" aria-label="챔피언 승률">
                   <small>승률</small>
                   <strong>{pct(validRate(champ?.stats))}</strong>
                 </div>
-                <Button
-                  variant="outline"
-                  disabled={busy || status.job?.running || !status.hasKey}
-                  title={
-                    detailCurrent
-                      ? "저장된 최신 상세를 재사용합니다. 추가 credits는 소비하지 않습니다."
-                      : "최신 상세 다운로드 · 최대 2 credits"
-                  }
-                  aria-busy={downloading === id}
-                  onClick={() => void downloadDetail()}
-                >
-                  {downloading === id ? (
-                    <LoaderCircle size={14} className="spin" />
-                  ) : (
-                    <Download size={14} />
+                <div className="champion-download">
+                  {detail && (detailUpdateAvailable || !hasFullDetail) && (
+                    <span className="detail-update-badge" role="status">
+                      {detailUpdateAvailable
+                        ? "업데이트 필요"
+                        : "상세 받기 필요"}
+                    </span>
                   )}
-                  {downloading === id
-                    ? "상세 받는 중…"
-                    : detailCurrent
-                      ? "상세 확인"
-                      : "상세 받기 · 최대 2"}
-                </Button>
+                  <Button
+                    variant="outline"
+                    disabled={busy || status.job?.running || !status.hasKey}
+                    title={
+                      detailCurrent && fullDetailVersion === latestVersion
+                        ? "저장된 최신 상세를 재사용합니다. 추가 credits는 소비하지 않습니다."
+                        : "최신 상세 다운로드 · 최대 2 credits"
+                    }
+                    aria-busy={downloading === id}
+                    onClick={() => void downloadDetail()}
+                  >
+                    {downloading === id ? (
+                      <LoaderCircle size={14} className="spin" />
+                    ) : (
+                      <Download size={14} />
+                    )}
+                    {downloading === id
+                      ? "상세 받는 중…"
+                      : detailCurrent && fullDetailVersion === latestVersion
+                        ? "상세 확인"
+                        : detailCurrent
+                          ? "상세 다시 받기 · 최대 2"
+                          : "상세 받기 · 최대 2"}
+                  </Button>
+                </div>
               </div>
               {downloading !== null && downloading !== id && (
                 <div
@@ -1454,142 +1557,6 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  {!hasFullDetail && !detail.buildStale && (
-                    <div className="update-notice cache-update" role="status">
-                      <span>
-                        <strong>상세 받기 필요</strong>
-                        <br />
-                        증강은 저장되어 있지만 빌드 정보가 없습니다. 위의 ‘상세
-                        받기’를 눌러주세요.
-                      </span>
-                    </div>
-                  )}
-                  {detailUpdateAvailable && (
-                    <div className="update-notice cache-update" role="status">
-                      <span>
-                        <strong>챔피언 상세 업데이트 필요</strong>
-                        <br />
-                        저장 버전 {currentVersion} → 최신 버전 {latestVersion}.
-                        최신 증강과 빌드를 받으려면 위의 ‘상세 받기’를
-                        눌러주세요.
-                      </span>
-                    </div>
-                  )}
-                  <div className="detail-freshness">
-                    <span>
-                      마지막 다운로드 {dateTime(detail.cache?.downloadedAt)}
-                      {buildUpdateAvailable
-                        ? " · 이전 빌드 포함"
-                        : !hasFullDetail
-                          ? " · 상세 받기 필요"
-                          : detailUpdateAvailable
-                            ? " · 업데이트 있음"
-                            : detailCurrent
-                              ? " · 최신"
-                              : " · 최신 여부 미확인"}
-                    </span>
-                    <details className="metadata" key={id}>
-                      <summary>데이터 정보</summary>
-                      <dl>
-                        <div>
-                          <dt>패치 / 데이터 버전</dt>
-                          <dd>
-                            {detail.meta?.gamePatch ?? "미제공"} /{" "}
-                            {detail.meta?.dataVersion ?? "미제공"}
-                          </dd>
-                        </div>
-
-                        <div>
-                          <dt>챔피언 통계 출처</dt>
-                          <dd>CN / Tencent</dd>
-                        </div>
-                        <div>
-                          <dt>증강 출처</dt>
-                          <dd>추천 순위 CN / 승률 WORLD 업로드 표본</dd>
-                        </div>
-                        <div>
-                          <dt>챔피언·추천 기준일</dt>
-                          <dd>
-                            {d.champion?.stats?.date ??
-                              detail.meta?.statsDate ??
-                              "미제공"}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>증강 승률 기준일</dt>
-                          <dd>{augmentDateText}</dd>
-                        </div>
-                        <div>
-                          <dt>제공자 생성</dt>
-                          <dd>{dateTime(detail.meta?.generatedAt)}</dd>
-                        </div>
-                        <div>
-                          <dt>빌드 패치</dt>
-                          <dd>{d.builds?.[0]?.patch ?? "미제공"}</dd>
-                        </div>
-                        <div>
-                          <dt>빌드 출처</dt>
-                          <dd>일반 칼바람 참고 데이터</dd>
-                        </div>
-                        {buildUpdateAvailable && (
-                          <>
-                            <div>
-                              <dt>이전 빌드 버전</dt>
-                              <dd>
-                                {detail.buildMeta?.dataVersion ?? "미제공"}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>이전 빌드 다운로드</dt>
-                              <dd>
-                                {dateTime(detail.buildCache?.downloadedAt)}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>빌드 제공자 생성</dt>
-                              <dd>{dateTime(detail.buildMeta?.generatedAt)}</dd>
-                            </div>
-                          </>
-                        )}
-                      </dl>
-                    </details>
-                  </div>
-                  {tab !== "builds" && (
-                    <div className="augment-description-controls">
-                      <span className="muted">
-                        증강에 마우스를 올리면 능력 설명을 볼 수 있습니다.
-                      </span>
-                      <Button
-                        variant="ghost"
-                        disabled={busy || status.job?.running}
-                        onClick={() =>
-                          void action(async () => {
-                            const result = await api(
-                              "/augment-descriptions/download",
-                              {},
-                            );
-                            DESCRIPTIONS(result);
-                            N(
-                              result.reused
-                                ? "저장된 증강 설명을 확인했습니다."
-                                : "증강 설명 다운로드가 완료됐습니다.",
-                            );
-                          })
-                        }
-                      >
-                        {descriptionData.data?.length
-                          ? "증강 설명 갱신"
-                          : "증강 설명 받기"}{" "}
-                        · 최대 1
-                      </Button>
-                    </div>
-                  )}
-                  {buildUpdateAvailable && (
-                    <div className="notice stale-build-note">
-                      이전 빌드 데이터 사용 중 · 증강과 빌드의 버전이 다릅니다.
-                      상세 받기로 갱신할 수 있습니다.
-                    </div>
-                  )}
                   {tab === "summary" ? (
                     <div
                       className="overview"
@@ -1598,29 +1565,11 @@ export default function App() {
                     >
                       <section
                         className="overview-preparation"
-                        aria-label="시작 아이템, 소환사 주문과 스킬 순서"
+                        aria-label="소환사 주문과 스킬 순서"
                       >
                         <BuildPreparation build={overviewBuild} />
                       </section>
-                      <section aria-labelledby="overview-augments">
-                        <h3 id="overview-augments">
-                          추천 증강 <span>TOP 10</span>
-                        </h3>
-                        <div className="overview-augment-grid">
-                          <AugmentTable
-                            augments={overviewAugments.slice(0, 5)}
-                            compact
-                            empty="저장된 증강 정보가 없습니다."
-                          />
-                          {overviewAugments.length > 5 && (
-                            <AugmentTable
-                              augments={overviewAugments.slice(5)}
-                              compact
-                              empty=""
-                            />
-                          )}
-                        </div>
-                      </section>
+                      <OverviewAugments key={id} augments={describedAugments} />
                       <BuildBoots boots={boots} />
                       <section
                         className="overview-build"
@@ -1798,7 +1747,7 @@ export default function App() {
       </main>
       <footer>
         <span>
-          Mayhem Pocket <b>v0.1.9</b> · 데이터:{" "}
+          Mayhem Pocket <b>v0.1.10</b> · 데이터:{" "}
           <a href="https://aramgg.com" target="_blank" rel="noreferrer">
             ARAMGG <ArrowUpRight size={11} />
           </a>
