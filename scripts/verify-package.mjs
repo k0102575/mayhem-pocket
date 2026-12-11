@@ -87,10 +87,11 @@ try {
   await rm(smoke, { recursive: true, force: true });
   await mkdir(smoke, { recursive: true });
   const quote = (s) => s.replaceAll("'", "''");
+  const archive = quote(path.resolve("release", packageName + ".zip"));
   execFileSync("powershell.exe", [
     "-NoProfile",
     "-Command",
-    `Expand-Archive -LiteralPath '${quote(path.resolve("release", packageName + ".zip"))}' -DestinationPath '${quote(smoke)}' -Force`,
+    `$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${archive}', '${quote(smoke)}')`,
   ]);
   assert.deepEqual(
     (await readdir(dir)).sort(),
