@@ -17,7 +17,6 @@ import {
   Moon,
   ArrowUpRight,
   Layers3,
-  ChevronRight,
   PackageOpen,
 } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -26,16 +25,13 @@ import { GameIcon as Icon } from "./components/GameIcon";
 import { AugmentEncyclopedia } from "./components/AugmentEncyclopedia";
 import { Button } from "./components/ui/button";
 import {
-  commonBuildBoots,
-  separateBuildBoots,
   championTiers,
   basicSkillPriority,
   sameDataPatch,
   matches,
   summaryAugmentsByRarity,
   summaryBuild,
-  summaryCoreBuilds,
-  secondarySummaryBuilds,
+  rankedChampionItems,
 } from "./ui-model";
 import { validRate } from "../server/normalize";
 const pct = (n: any) =>
@@ -265,9 +261,9 @@ function OverviewAugments({ augments }: { augments: any[] }) {
     </section>
   );
 }
-function CoreItemImages({ items }: { items: any[] }) {
+function RecommendedItemRow({ items }: { items: any[] }) {
   return (
-    <div className="overview-items">
+    <div className="overview-items recommended-item-row">
       {items.map((item, index) => (
         <span key={`${item.id}-${index}`}>
           <Icon
@@ -281,12 +277,114 @@ function CoreItemImages({ items }: { items: any[] }) {
     </div>
   );
 }
-const buildLabel = (build: any) =>
-  Object.values(build?.tags ?? {}).join(" · ") || "추천 빌드";
+function OverviewItems({ items }: { items: any[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const rowsId = useId();
+  return (
+    <section className="overview-build" aria-label="추천 아이템">
+      <div className="recommended-items-header">
+        <h3>추천 아이템</h3>
+        {items.length > 5 && (
+          <Button
+            variant="outline"
+            aria-expanded={expanded}
+            aria-controls={rowsId}
+            onClick={() => setExpanded((current) => !current)}
+          >
+            {expanded ? "5개만 보기" : `${items.length}개 보기`}
+          </Button>
+        )}
+      </div>
+      <div id={rowsId}>
+        {items.length ? (
+          <>
+            <RecommendedItemRow items={items.slice(0, 5)} />
+            {expanded && <RecommendedItemRow items={items.slice(5)} />}
+          </>
+        ) : (
+          <p className="muted">저장된 아이템 통계가 없습니다.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+function ItemStatsTable({ items, label }: { items: any[]; label: string }) {
+  return (
+    <section className="item-stats-group">
+      <h3>{label}</h3>
+      <div className="table-wrap">
+        <table aria-label={label}>
+          <thead>
+            <tr>
+              <th scope="col">아이템</th>
+              <th scope="col">픽률</th>
+              <th scope="col">승률</th>
+              <th scope="col">경기 수</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <span className="item-stats-name">
+                    <Icon
+                      url={item.iconUrl}
+                      name={item.name ?? String(item.id)}
+                      size={32}
+                    />
+                    <span>{item.name ?? item.id}</span>
+                  </span>
+                </td>
+                <td className="rate">{pct(item.stats?.pickRate)}</td>
+                <td>{pct(validRate(item.stats))}</td>
+                <td className="muted">{count(item.stats?.games)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function ItemStatsPanel({ items, boots }: { items: any[]; boots: any[] }) {
+  const [query, setQuery] = useState("");
+  const matchesItem = (item: any) =>
+    matches(item.name ?? String(item.id), query.trim());
+  const visibleItems = items.filter(matchesItem);
+  const visibleBoots = boots.filter(matchesItem);
+  return (
+    <div role="tabpanel" aria-label="아이템 통계">
+      <div className="augment-search search">
+        <Search size={16} />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="아이템 이름이나 초성으로 검색"
+          aria-label="아이템 검색"
+        />
+      </div>
+      {visibleItems.length > 0 && (
+        <ItemStatsTable items={visibleItems} label="아이템" />
+      )}
+      {visibleBoots.length > 0 && (
+        <ItemStatsTable items={visibleBoots} label="신발" />
+      )}
+      {!visibleItems.length && !visibleBoots.length && (
+        <div className="empty-small" role="status">
+          {items.length || boots.length
+            ? "검색 결과가 없습니다."
+            : "저장된 아이템 통계가 없습니다."}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BuildBoots({ boots }: { boots: any[] }) {
   return (
     <section className="build-boots" aria-label="신발">
-      <h4>공통 신발</h4>
+      <h4>신발</h4>
       {boots.length ? (
         <div className="situational">
           {boots.map((item: any) => (
@@ -304,68 +402,6 @@ function BuildBoots({ boots }: { boots: any[] }) {
         <p className="muted">저장된 신발 정보가 없습니다.</p>
       )}
     </section>
-  );
-}
-function ItemBuildCard({ build: b, index: i }: { build: any; index: number }) {
-  const routes = (b.coreItems ?? []).slice(0, 3);
-  const followups = b.situationalItems ?? [];
-  return (
-    <article className="build-card">
-      <div className="build-heading">
-        <h3>
-          <span className="build-number">0{i + 1}</span>
-          {Object.values(b.tags ?? {}).join(" · ") || "추천 빌드"}
-        </h3>
-        <span>
-          픽률 {pct(b.stats?.pickRate)} · 승률 {pct(validRate(b.stats))} ·{" "}
-          {count(b.stats?.games)}게임
-        </span>
-      </div>
-      <h4>핵심 아이템</h4>
-      <p className="muted build-route-note">
-        신발 대신 연결된 후속 아이템을 표시합니다. 연결 통계가 없으면 빌드
-        유형의 후속 추천을 사용하며 조합 승률은 표시하지 않습니다.
-      </p>
-      {routes.map((row: any, j: number) => (
-        <div className="item-route" key={JSON.stringify(row.itemIds)}>
-          <span className="muted">{j + 1}</span>
-          {row.items?.map((item: any, k: number) => (
-            <span className="item-with-arrow" key={k}>
-              <span className="item">
-                <Icon url={item.iconUrl} name={item.name} size={42} />
-                <small>{item.name}</small>
-              </span>
-              {k < row.items.length - 1 && <ChevronRight size={14} />}
-            </span>
-          ))}
-          <span className="route-stat">
-            {row.games != null ? pct(validRate(row)) : ""}
-            <small>
-              {row.games != null
-                ? `${count(row.games)}게임 · ${row.routeSource}`
-                : row.routeSource}
-            </small>
-          </span>
-        </div>
-      ))}
-      <section aria-label="공통 후속 아이템">
-        <h4>공통 후속 아이템</h4>
-        {followups.length ? (
-          <div className="situational">
-            {followups.map((item: any) => (
-              <div title={item.name} key={item.id}>
-                <Icon url={item.iconUrl} name={item.name ?? String(item.id)} />
-                <small>{item.name ?? item.id}</small>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="muted build-route-note">
-            저장된 공통 후속 아이템이 없습니다.
-          </p>
-        )}
-      </section>
-    </article>
   );
 }
 function BuildPreparation({ build }: { build: any }) {
@@ -472,10 +508,6 @@ export default function App() {
   const [aq, AQ] = useState("");
   const [rarity, RR, restoreRarity] = usePreference("rarity", "all");
   const [sort, SS, restoreSort] = usePreference("sort", "rank");
-  const [buildSort, BS, restoreBuildSort] = usePreference(
-    "buildSort",
-    "pickRate",
-  );
   const [detail, D] = useState<any>(null);
   const [downloading, DOWNLOADING] = useState<number | null>(null);
   const downloadLock = useRef(false);
@@ -500,7 +532,6 @@ export default function App() {
   const detailRequest = useRef(0);
   const [settingsReady, SETTINGS] = useState(false);
   const savedSettings = useRef("");
-  const [plan, PLAN] = useState<any>(null);
   const selection = useRef(id);
   selection.current = id;
   useEffect(() => {
@@ -590,7 +621,6 @@ export default function App() {
           restoreRecent(value.recent);
           restoreRarity(value.rarity);
           restoreSort(value.sort);
-          restoreBuildSort(value.buildSort);
           savedSettings.current = JSON.stringify(value);
         }
         SETTINGS(true);
@@ -615,7 +645,6 @@ export default function App() {
       recent,
       rarity,
       sort,
-      buildSort,
     };
     const encoded = JSON.stringify(value);
     if (encoded === savedSettings.current) return;
@@ -639,7 +668,6 @@ export default function App() {
     recent,
     rarity,
     sort,
-    buildSort,
   ]);
   useEffect(() => {
     if (!status.token) return;
@@ -710,6 +738,7 @@ export default function App() {
     try {
       await action(async () => {
         const result = await api("/catalog", {});
+        CHECKFAILED(false);
         N(
           result.downloaded
             ? "최신 챔피언 목록을 저장했습니다."
@@ -754,6 +783,7 @@ export default function App() {
   async function downloadAugments() {
     await action(async () => {
       const result = await api("/augment-descriptions/download", {});
+      CHECKFAILED(false);
       DESCRIPTIONS(result);
       N(
         result.reused
@@ -791,13 +821,29 @@ export default function App() {
     !!latestVersion &&
     !!status.catalogVersion &&
     !sameDataPatch(status.catalogVersion, latestVersion);
+  const catalogCurrent =
+    !!latestVersion && status.catalogVersion === latestVersion;
+  const hasAugmentDescriptions = (descriptionData.data ?? []).some(
+    (augment: any) => augment.description || augment.tooltip,
+  );
+  const augmentCatalogCurrent =
+    hasAugmentDescriptions &&
+    sameDataPatch(descriptionData.version, latestVersion);
+  const patchStatus =
+    status.checkError || checkFailed
+      ? "패치 확인 실패 · 저장된 데이터 사용 중"
+      : !latestVersion
+        ? "최신 패치 확인 중…"
+        : catalogUpdateAvailable ||
+            (hasAugmentDescriptions && !augmentCatalogCurrent)
+          ? "새 패치 데이터 있음"
+          : !status.catalogVersion || !hasAugmentDescriptions
+            ? "받을 데이터가 있습니다"
+            : "최신 패치 데이터 사용 중";
   const currentVersion = detail?.meta?.dataVersion;
   const hasFullDetail =
     !!detail?.data && (!detail.data.rawOnly || !!detail.buildMeta);
   const fullDetailVersion = detail?.buildMeta?.dataVersion ?? currentVersion;
-  const buildUpdateAvailable =
-    !!detail?.buildStale &&
-    !sameDataPatch(detail.buildMeta?.dataVersion, currentVersion);
   const detailUpdateAvailable =
     hasFullDetail &&
     !!latestVersion &&
@@ -808,9 +854,10 @@ export default function App() {
     !!latestVersion &&
     sameDataPatch(fullDetailVersion, latestVersion);
   const d = detail?.data;
+  const catalogChampion = champs.find((c) => c.id === id);
   const champ =
     d?.champion ??
-    champs.find((c) => c.id === id) ??
+    catalogChampion ??
     descriptionData.data
       ?.flatMap((a: any) => a.topChampions ?? [])
       .find((c: any) => c.id === id);
@@ -853,14 +900,8 @@ export default function App() {
         ),
     [describedAugments, rarity, aq, sort],
   );
-  const builds = useMemo(
-    () => (d?.builds ?? []).map(separateBuildBoots),
-    [d?.builds],
-  );
-  const boots = commonBuildBoots(builds);
-  const overviewCoreBuilds = summaryCoreBuilds(builds);
-  const overviewBuild = summaryBuild(builds);
-  const secondaryBuilds = secondarySummaryBuilds(builds);
+  const { items: recommendedItems, boots } = rankedChampionItems(d?.items);
+  const overviewBuild = summaryBuild(d?.builds);
   if (ended)
     return (
       <main className="ended">
@@ -936,41 +977,44 @@ export default function App() {
         <div>
           <div className="eyebrow">ARAM: MAYHEM COMPANION</div>
           <h1>다음 선택을, 조금 더 쉽게.</h1>
-          <p>챔피언에 맞는 증강과 빌드를 빠르게 찾아보세요.</p>
+          <p>챔피언에 맞는 증강과 아이템을 빠르게 찾아보세요.</p>
         </div>
-        <div className="sync-buttons">
-          <Button
-            variant="outline"
-            disabled={busy || status.job?.running || !status.hasKey}
-            aria-busy={catalogLoading}
-            onClick={() => void downloadCatalog()}
-          >
-            {catalogLoading ? (
-              <LoaderCircle size={14} className="spin" />
-            ) : (
-              <RefreshCw size={14} />
-            )}
-            {catalogLoading
-              ? "목록 확인 중…"
-              : status.catalogVersion && status.catalogVersion === latestVersion
-                ? "목록 확인 · 무료"
-                : sameDataPatch(status.catalogVersion, latestVersion)
-                  ? "목록 다시 받기 · 최대 1"
-                  : "목록 갱신 · 최대 1"}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !champs.length || !status.hasKey}
-            onClick={() =>
-              void action(async () => {
-                if (status.job?.running) await api("/cancel", {});
-                else PLAN(await api("/sync/plan", {}));
-              })
-            }
-          >
-            <Download size={14} />
-            {status.job?.running ? "수집 중단" : "모든 챔피언 증강 미리 받기"}
-          </Button>
+        <div className="home-data-actions">
+          <div className="sync-buttons">
+            <Button
+              variant="outline"
+              disabled={busy || status.job?.running || !status.hasKey}
+              aria-busy={catalogLoading}
+              onClick={() => void downloadCatalog()}
+            >
+              <Download size={14} />
+              {catalogLoading
+                ? "챔피언 목록 확인 중…"
+                : catalogCurrent
+                  ? "챔피언 목록 확인 · 최대 1"
+                  : status.catalogVersion
+                    ? "챔피언 목록 갱신 · 최대 1"
+                    : "챔피언 목록 받기 · 최대 1"}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy || status.job?.running || !status.hasKey}
+              onClick={() => void downloadAugments()}
+            >
+              <Download size={14} />
+              {augmentCatalogCurrent
+                ? "증강 도감 확인 · 최대 1"
+                : hasAugmentDescriptions
+                  ? "증강 도감 갱신 · 최대 1"
+                  : "증강 도감 받기 · 최대 1"}
+            </Button>
+          </div>
+          <span className="muted" role="status">
+            {patchStatus}
+            {status.token &&
+              !status.hasKey &&
+              " · 목록과 도감을 받으려면 API 키를 등록해 주세요."}
+          </span>
         </div>
       </section>
       <section
@@ -1009,19 +1053,6 @@ export default function App() {
                 : "최신 버전 확인 중"}
           </span>
           <span>서버 {latestVersion ?? "확인 불가"}</span>
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onClick={() =>
-              void action(async () => {
-                await api("/check", {});
-                CHECKFAILED(false);
-                N("최신 버전을 다시 확인했습니다.");
-              })
-            }
-          >
-            버전 확인 · 무료
-          </Button>
         </div>
         <details className="metadata global-metadata">
           <summary>목록·API 정보</summary>
@@ -1060,24 +1091,6 @@ export default function App() {
           아이콘 다시 받기
         </Button>
       </section>
-      {page === "champions" && catalogUpdateAvailable && (
-        <div className="update-notice cache-update" role="status">
-          <span>
-            <strong>챔피언 목록 업데이트 필요</strong>
-            <br />
-            저장 버전 {status.catalogVersion} → 최신 버전 {latestVersion}. 최신
-            목록을 다시 받아주세요.
-          </span>
-          <Button
-            disabled={
-              busy || catalogLoading || status.job?.running || !status.hasKey
-            }
-            onClick={() => void downloadCatalog()}
-          >
-            {catalogLoading ? "목록 받는 중…" : "최신 목록 받기 · 최대 1"}
-          </Button>
-        </div>
-      )}
       {page === "champions" &&
         !managementOpen &&
         (status.checkError || checkFailed) && (
@@ -1086,36 +1099,6 @@ export default function App() {
             <button onClick={() => MANAGEMENT(true)}>데이터 관리 열기</button>
           </div>
         )}
-      {plan && (
-        <section className="alert sync-confirm" aria-label="전체 수집 안내">
-          <strong>전체 증강 다운로드</strong>
-          <p>
-            {plan.needsCatalog
-              ? plan.message
-              : `대상 버전 ${plan.version} · 미저장 ${plan.needed}명 · 예상 ${plan.cost} credits (잔여 약 ${plan.remaining}, 상세용 20 유지)`}
-          </p>
-          <Button variant="outline" onClick={() => PLAN(null)}>
-            닫기
-          </Button>
-          {
-            <Button
-              disabled={busy || (!plan.needsCatalog && plan.cost === 0)}
-              onClick={() =>
-                void action(async () => {
-                  await api("/sync", {});
-                  PLAN(null);
-                })
-              }
-            >
-              {plan.needsCatalog
-                ? "목록도 함께 갱신 후 수집"
-                : plan.cost === 0
-                  ? "모두 저장됨"
-                  : "다운로드 시작"}
-            </Button>
-          }
-        </section>
-      )}
       {status.token && !status.prototype && (!status.hasKey || editingKey) && (
         <form
           className="alert api-key-form"
@@ -1321,7 +1304,7 @@ export default function App() {
               <div className="empty-small">
                 {champs.length
                   ? "검색 결과가 없습니다."
-                  : "목록 갱신을 눌러 시작하세요."}
+                  : "목록 받기를 눌러 시작하세요."}
               </div>
             )}
           </div>
@@ -1336,7 +1319,7 @@ export default function App() {
               <p>
                 왼쪽에서 챔피언을 선택하면
                 <br />
-                추천 증강과 빌드를 확인할 수 있습니다.
+                추천 증강과 아이템을 확인할 수 있습니다.
               </p>
               <span className="tag">이름 대신 초성으로도 검색할 수 있어요</span>
             </div>
@@ -1416,36 +1399,6 @@ export default function App() {
                             <dt>제공자 생성</dt>
                             <dd>{dateTime(detail.meta?.generatedAt)}</dd>
                           </div>
-                          <div>
-                            <dt>빌드 패치</dt>
-                            <dd>{d.builds?.[0]?.patch ?? "미제공"}</dd>
-                          </div>
-                          <div>
-                            <dt>빌드 출처</dt>
-                            <dd>일반 칼바람 참고 데이터</dd>
-                          </div>
-                          {buildUpdateAvailable && (
-                            <>
-                              <div>
-                                <dt>이전 빌드 버전</dt>
-                                <dd>
-                                  {detail.buildMeta?.dataVersion ?? "미제공"}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>이전 빌드 다운로드</dt>
-                                <dd>
-                                  {dateTime(detail.buildCache?.downloadedAt)}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt>빌드 제공자 생성</dt>
-                                <dd>
-                                  {dateTime(detail.buildMeta?.generatedAt)}
-                                </dd>
-                              </div>
-                            </>
-                          )}
                         </dl>
                       </details>
                     </div>
@@ -1453,7 +1406,9 @@ export default function App() {
                 </div>
                 <div className="metric" aria-label="챔피언 승률">
                   <small>승률</small>
-                  <strong>{pct(validRate(champ?.stats))}</strong>
+                  <strong>
+                    {pct(validRate((catalogChampion ?? champ)?.stats))}
+                  </strong>
                 </div>
                 <div className="champion-download">
                   {detail && (detailUpdateAvailable || !hasFullDetail) && (
@@ -1509,7 +1464,7 @@ export default function App() {
                   onClick={() => T("summary")}
                 >
                   <Layers3 size={16} />
-                  빌드
+                  요약
                 </button>
                 <button
                   role="tab"
@@ -1523,13 +1478,15 @@ export default function App() {
                 </button>
                 <button
                   role="tab"
-                  aria-selected={tab === "builds"}
-                  className={tab === "builds" ? "active" : ""}
-                  onClick={() => T("builds")}
+                  aria-selected={tab === "items"}
+                  className={tab === "items" ? "active" : ""}
+                  onClick={() => T("items")}
                 >
                   <PackageOpen size={16} />
-                  아이템 빌드{" "}
-                  <span>{detail ? (d?.builds?.length ?? 0) : "…"}</span>
+                  아이템 통계{" "}
+                  <span>
+                    {detail ? recommendedItems.length + boots.length : "…"}
+                  </span>
                 </button>
               </div>
               {detailError && (
@@ -1551,7 +1508,7 @@ export default function App() {
                   <Download size={32} />
                   <h2>아직 저장된 상세 정보가 없습니다.</h2>
                   <p>
-                    상세 받기를 누르면 증강과 빌드를 함께 저장합니다.
+                    상세 받기를 누르면 증강과 아이템 통계를 함께 저장합니다.
                     <br />한 번 받은 정보는 오프라인에서도 볼 수 있어요.
                   </p>
                 </div>
@@ -1561,7 +1518,7 @@ export default function App() {
                     <div
                       className="overview"
                       role="tabpanel"
-                      aria-label="빌드 요약"
+                      aria-label="챔피언 요약"
                     >
                       <section
                         className="overview-preparation"
@@ -1570,80 +1527,19 @@ export default function App() {
                         <BuildPreparation build={overviewBuild} />
                       </section>
                       <OverviewAugments key={id} augments={describedAugments} />
+                      <OverviewItems
+                        key={id}
+                        items={recommendedItems.slice(0, 10)}
+                      />
                       <BuildBoots boots={boots} />
-                      <section
-                        className="overview-build"
-                        aria-labelledby="overview-items"
-                      >
-                        <div className="overview-build-columns">
-                          <section
-                            className="overview-primary-build"
-                            aria-labelledby="overview-items"
-                          >
-                            <h3 id="overview-items">
-                              핵심 빌드{" "}
-                              <span>1순위 · {buildLabel(overviewBuild)}</span>
-                            </h3>
-                            {overviewCoreBuilds.length ? (
-                              <div className="overview-core-builds">
-                                {overviewCoreBuilds.map(
-                                  (row: any, index: number) => (
-                                    <div
-                                      className="overview-core-build"
-                                      key={index}
-                                      role="group"
-                                      aria-label={`핵심 빌드 ${index + 1}`}
-                                    >
-                                      <span className="build-number">
-                                        {index + 1}
-                                      </span>
-                                      <CoreItemImages items={row.items} />
-                                    </div>
-                                  ),
-                                )}
-                              </div>
-                            ) : (
-                              <p>
-                                {d.builds?.length
-                                  ? "저장된 핵심 아이템 조합이 없습니다."
-                                  : "상세 받기로 아이템 빌드를 다운로드할 수 있습니다."}
-                              </p>
-                            )}
-                          </section>
-                          {secondaryBuilds.length > 0 && (
-                            <section
-                              className="overview-secondary-builds"
-                              aria-label="다른 빌드 유형"
-                            >
-                              {secondaryBuilds.map(({ build, rank, items }) => (
-                                <div
-                                  className="overview-secondary-build"
-                                  key={rank}
-                                  role="group"
-                                  aria-label={`${rank}순위 빌드`}
-                                >
-                                  <h3>
-                                    {rank}순위 빌드{" "}
-                                    <span>{buildLabel(build)}</span>
-                                  </h3>
-                                  {items.length ? (
-                                    <CoreItemImages items={items} />
-                                  ) : (
-                                    <p>
-                                      저장된 첫 번째 아이템 조합이 없습니다.
-                                    </p>
-                                  )}
-                                </div>
-                              ))}
-                            </section>
-                          )}
-                        </div>
-                        <p className="overview-source">
-                          일반 칼바람 빌드 참고 · 신발을 제외한 조합
-                        </p>
-                      </section>
                     </div>
-                  ) : tab === "augments" ? (
+                  ) : tab === "items" ? (
+                    <ItemStatsPanel
+                      key={id}
+                      items={recommendedItems}
+                      boots={boots}
+                    />
+                  ) : (
                     <>
                       <div className="filters">
                         <div className="pills">
@@ -1703,41 +1599,6 @@ export default function App() {
                         </section>
                       )}
                     </>
-                  ) : (
-                    <div className="build-list">
-                      <div className="build-sort">
-                        <span className="muted">일반 칼바람 빌드 참고</span>
-                        <select
-                          aria-label="빌드 정렬"
-                          value={buildSort}
-                          onChange={(e) => BS(e.target.value)}
-                        >
-                          <option value="pickRate">사용 빈도순</option>
-                          <option value="winRate">승률순</option>
-                        </select>
-                      </div>
-                      <BuildBoots boots={boots} />
-                      {!d.builds?.length && (
-                        <div className="empty-small">
-                          빌드는 상세 받기로 다운로드할 수 있습니다.
-                        </div>
-                      )}
-                      {[...builds]
-                        .sort((a, b) =>
-                          buildSort === "winRate"
-                            ? (validRate(b.stats) ?? -1) -
-                              (validRate(a.stats) ?? -1)
-                            : (b.stats?.pickRate ?? 0) -
-                              (a.stats?.pickRate ?? 0),
-                        )
-                        .map((b, i) => (
-                          <ItemBuildCard
-                            key={`${id}-${currentVersion}-${builds.indexOf(b)}`}
-                            build={b}
-                            index={i}
-                          />
-                        ))}
-                    </div>
                   )}
                 </>
               )}
@@ -1747,7 +1608,7 @@ export default function App() {
       </main>
       <footer>
         <span>
-          Mayhem Pocket <b>v0.1.11</b> · 데이터:{" "}
+          Mayhem Pocket <b>v0.1.12</b> · 데이터:{" "}
           <a href="https://aramgg.com" target="_blank" rel="noreferrer">
             ARAMGG <ArrowUpRight size={11} />
           </a>

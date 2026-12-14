@@ -337,3 +337,28 @@ test("Olaf's Stridebreaker stays in core and situational items", () => {
   assert.deepEqual(followUp.boots, [boots]);
   assert.deepEqual(followUp.situationalItems, [stridebreaker]);
 });
+
+test("개별 아이템 통계를 AP와 AD가 섞인 구매 순서로 만들지 않는다", () => {
+  for (const names of [
+    ["무라마나", "그림자불꽃", "무한의 대검"],
+    ["악의", "원칙의 원형낫", "몰락한 왕의 검"],
+  ]) {
+    const [core, second, third] = names.map((name, id) => ({
+      name,
+      id: id + 1,
+    }));
+    const build = {
+      coreItems: [{ items: [core], games: 100, pickRate: 0.5 }],
+      situationalItems: [
+        { ...third, pickRate: 0.1 },
+        { id: 3158 },
+        { ...second, pickRate: 0.2 },
+        core,
+      ],
+      itemExtensions: [],
+    };
+    const result = separateBuildBoots(build);
+    assert.deepEqual(result.coreItems, []);
+    assert.deepEqual(result.boots, [{ id: 3158 }]);
+  }
+});

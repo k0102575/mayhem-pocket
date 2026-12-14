@@ -139,6 +139,23 @@ export function isBoot(item: any) {
     )
   );
 }
+export function rankedChampionItems(items: any[] = []) {
+  const ranked = items
+    .filter(
+      (item) =>
+        typeof item?.stats?.pickRate === "number" &&
+        Number.isFinite(item.stats.pickRate) &&
+        item.stats.pickRate >= 0 &&
+        item.stats.pickRate <= 1,
+    )
+    .sort((a, b) => b.stats.pickRate - a.stats.pickRate);
+  const isRecommendedBoot = (item: any) => item.isBoots ?? isBoot(item);
+  return {
+    items: ranked.filter((item) => !isRecommendedBoot(item)),
+    boots: ranked.filter(isRecommendedBoot),
+  };
+}
+
 export function separateBuildBoots(build: any) {
   const boots = new Map<string, any>();
   const keepItems = (items: any[] = []) =>
@@ -150,8 +167,12 @@ export function separateBuildBoots(build: any) {
     });
   for (const row of build.coreItems ?? []) keepItems(row.items);
   const situationalItems = keepItems(build.situationalItems);
+  // 단일 아이템 통계는 구매 경로가 아니므로 후속 아이템으로 채우지 않는다.
+  const routes = (build.coreItems ?? []).filter(
+    (row: any) => row.items?.length > 1,
+  );
   const seen = new Set<string>();
-  const coreItems = (build.coreItems ?? []).flatMap((row: any) => {
+  const coreItems = routes.flatMap((row: any) => {
     const items = keepItems(row.items);
     if (!items.length) return [];
     const missing = Math.max(0, 3 - items.length);

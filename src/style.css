@@ -2035,3 +2035,43 @@ header {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.recommended-items-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.recommended-item-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.recommended-item-row + .recommended-item-row {
+  margin-top: 14px;
+}
+
+.item-stats-group h3 {
+  margin: 14px 24px 8px;
+}
+
+.item-stats-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-data-actions {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+@media (max-width: 760px) {
+  .home-data-actions {
+    justify-items: start;
+  }
+}
