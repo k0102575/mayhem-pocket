@@ -1516,6 +1516,7 @@ export default function App() {
                 <>
                   {tab === "summary" ? (
                     <div
+                      key="summary"
                       className="overview"
                       role="tabpanel"
                       aria-label="챔피언 요약"
@@ -1535,12 +1536,12 @@ export default function App() {
                     </div>
                   ) : tab === "items" ? (
                     <ItemStatsPanel
-                      key={id}
+                      key={`items-${id}`}
                       items={recommendedItems}
                       boots={boots}
                     />
                   ) : (
-                    <>
+                    <div key="augments" role="tabpanel" aria-label="증강 순위">
                       <div className="filters">
                         <div className="pills">
                           {[
@@ -1598,7 +1599,7 @@ export default function App() {
                           ))}
                         </section>
                       )}
-                    </>
+                    </div>
                   )}
                 </>
               )}
@@ -1608,7 +1609,7 @@ export default function App() {
       </main>
       <footer>
         <span>
-          Mayhem Pocket <b>v0.1.12</b> · 데이터:{" "}
+          Mayhem Pocket <b>v0.1.13</b> · 데이터:{" "}
           <a href="https://aramgg.com" target="_blank" rel="noreferrer">
             ARAMGG <ArrowUpRight size={11} />
           </a>
