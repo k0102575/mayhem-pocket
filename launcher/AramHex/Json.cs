@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.Json;
 #else
 using System.Web.Script.Serialization;
+using System.Text.RegularExpressions;
 #endif
 
 namespace MayhemPocket.AramHex
@@ -23,9 +24,40 @@ namespace MayhemPocket.AramHex
             using (var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 256 }))
                 return ConvertElement(document.RootElement);
 #else
-            return new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue, RecursionLimit = 256 }.DeserializeObject(Utf8.GetString(bytes));
+            var text = Utf8.GetString(bytes);
+            var serializer = new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue, RecursionLimit = 256 };
+            // CommunityDragon uses __type as an ordinary field. JavaScriptSerializer
+            // reserves that name for CLR type metadata, so protect it during parsing.
+            if (!text.Contains("\"__type\"")) return serializer.DeserializeObject(text);
+            var marker = "mayhemType" + Guid.NewGuid().ToString("N");
+            text = Regex.Replace(text, @"""(?:\.|[^""\])*""(?<colon>\s*:)?", match =>
+                match.Groups["colon"].Success && match.Value.Substring(0, match.Length - match.Groups["colon"].Length) == "\"__type\""
+                    ? "\"" + marker + "\"" + match.Groups["colon"].Value
+                    : match.Value);
+            var parsed = serializer.DeserializeObject(text);
+            RestoreTypeField(parsed, marker);
+            return parsed;
 #endif
         }
+#if !NET8_0
+        private static void RestoreTypeField(object value, string marker)
+        {
+            var map = value as Dictionary<string, object>;
+            if (map != null)
+            {
+                object type;
+                if (map.TryGetValue(marker, out type))
+                {
+                    map.Remove(marker);
+                    map.Add("__type", type);
+                }
+                foreach (var child in map.Values) RestoreTypeField(child, marker);
+                return;
+            }
+            var array = value as object[];
+            if (array != null) foreach (var child in array) RestoreTypeField(child, marker);
+        }
+#endif
 #if NET8_0
         private static object ConvertElement(JsonElement value)
         {

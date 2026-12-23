@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync, execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -130,10 +131,16 @@ try {
       windowsHide: true,
       maxBuffer: 4 * 1024 * 1024,
     });
+    let diagnostic = "";
+    if (output.status !== expected) {
+      try {
+        diagnostic = readFileSync(path.join(root, "cache/update.log"), "utf8").slice(-12000);
+      } catch { /* The updater may have failed before creating its log. */ }
+    }
     assert.equal(
       output.status,
       expected,
-      output.error?.message ?? output.stdout + output.stderr,
+      (output.error?.message ?? output.stdout + output.stderr) + "\n" + diagnostic,
     );
     return output.stdout ?? "";
   }
