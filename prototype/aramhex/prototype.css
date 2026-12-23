@@ -1,0 +1,30 @@
+.aramhex-prototype .home-data-actions {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  align-content: center;
+}
+.aramhex-prototype .overview-preparation {
+  padding: 12px;
+}
+.aramhex-prototype .spell-pairs {
+  display: flex;
+  gap: 24px;
+}
+.aramhex-prototype .spell-pair {
+  align-items: center;
+}
+.aramhex-prototype .route-stat {
+  display: grid;
+  gap: 4px;
+  min-width: 142px;
+}
+.aramhex-prototype .overview-core-build {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--scan-border, #32313b);
+}
+.prototype-footer {
+  padding: 16px 0;
+  color: var(--scan-muted, #898797);
+  font-size: 12px;
+}

@@ -1,0 +1,36 @@
+name: Windows 10 compatibility (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Also verify real AramHex HTTPS data with the packaged updater
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  windows10:
+    # A dedicated, trusted interactive Windows 10 x64 machine must be registered with this label.
+    runs-on: [self-hosted, windows, x64, windows-10]
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Confirm real Windows 10 and verify package
+        if: ${{ !inputs.live }}
+        run: node scripts/check-windows.mjs --windows10
+      - name: Confirm real Windows 10 and verify public update
+        if: ${{ inputs.live }}
+        run: node scripts/check-windows.mjs --windows10 --live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows10-aramhex-verification
+          if-no-files-found: warn
+          path: release/aramhex-verification.json

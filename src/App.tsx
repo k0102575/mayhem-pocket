@@ -46,9 +46,11 @@ const count = (n: any) => (typeof n === "number" ? n.toLocaleString() : "—");
 function AugmentName({
   augment: a,
   compact,
+  offline = false,
 }: {
   augment: any;
   compact: boolean;
+  offline?: boolean;
 }) {
   const tooltipId = useId();
   const anchor = useRef<HTMLElement | null>(null);
@@ -163,7 +165,9 @@ function AugmentName({
             <strong>{a.name ?? a.id}</strong>
             <p>
               {text ||
-                "저장된 설명이 없습니다. 증강 도감에서 설명을 받을 수 있습니다."}
+                (offline
+                  ? "저장된 한국어 설명이 없습니다."
+                  : "저장된 설명이 없습니다. 증강 도감에서 설명을 받을 수 있습니다.")}
             </p>
             {text && /\?|@[\w.]+@/.test(text) && (
               <small>일부 수치는 API에서 제공하지 않습니다.</small>
@@ -177,11 +181,13 @@ function AugmentName({
     </>
   );
 }
-function AugmentTable({
+export function AugmentTable({
   augments,
   compact = false,
   empty,
+  offline = false,
 }: {
+  offline?: boolean;
   augments: any[];
   compact?: boolean;
   empty: string;
@@ -195,7 +201,7 @@ function AugmentTable({
             <th>증강</th>
             {!compact && (
               <>
-                <th>승률</th>
+                {!offline && <th>승률</th>}
                 <th>표본</th>
               </>
             )}
@@ -210,11 +216,13 @@ function AugmentTable({
                 </span>
               </td>
               <td>
-                <AugmentName augment={a} compact={compact} />
+                <AugmentName augment={a} compact={compact} offline={offline} />
               </td>
               {!compact && (
                 <>
-                  <td className="rate">{pct(validRate(a.stats))}</td>
+                  {!offline && (
+                    <td className="rate">{pct(validRate(a.stats))}</td>
+                  )}
                   <td className="muted">{count(a.stats?.games)}</td>
                 </>
               )}
@@ -226,7 +234,13 @@ function AugmentTable({
     </div>
   );
 }
-function OverviewAugments({ augments }: { augments: any[] }) {
+export function OverviewAugments({
+  augments,
+  offline = false,
+}: {
+  augments: any[];
+  offline?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   const gridId = useId();
   const groups = summaryAugmentsByRarity(augments);
@@ -240,6 +254,7 @@ function OverviewAugments({ augments }: { augments: any[] }) {
             <h4 className={group.rarity}>{group.label}</h4>
             <AugmentTable
               augments={group.augments.slice(0, expanded ? 10 : 5)}
+              offline={offline}
               compact
               empty="저장된 증강 정보가 없습니다."
             />
@@ -261,7 +276,7 @@ function OverviewAugments({ augments }: { augments: any[] }) {
     </section>
   );
 }
-function RecommendedItemRow({ items }: { items: any[] }) {
+export function RecommendedItemRow({ items }: { items: any[] }) {
   return (
     <div className="overview-items recommended-item-row">
       {items.map((item, index) => (
@@ -308,7 +323,15 @@ function OverviewItems({ items }: { items: any[] }) {
     </section>
   );
 }
-function ItemStatsTable({ items, label }: { items: any[]; label: string }) {
+function ItemStatsTable({
+  items,
+  label,
+  offline = false,
+}: {
+  items: any[];
+  label: string;
+  offline?: boolean;
+}) {
   return (
     <section className="item-stats-group">
       <h3>{label}</h3>
@@ -317,7 +340,7 @@ function ItemStatsTable({ items, label }: { items: any[]; label: string }) {
           <thead>
             <tr>
               <th scope="col">아이템</th>
-              <th scope="col">픽률</th>
+              <th scope="col">{offline ? "보유율" : "픽률"}</th>
               <th scope="col">승률</th>
               <th scope="col">경기 수</th>
             </tr>
@@ -347,7 +370,15 @@ function ItemStatsTable({ items, label }: { items: any[]; label: string }) {
   );
 }
 
-function ItemStatsPanel({ items, boots }: { items: any[]; boots: any[] }) {
+export function ItemStatsPanel({
+  items,
+  boots,
+  offline = false,
+}: {
+  items: any[];
+  boots: any[];
+  offline?: boolean;
+}) {
   const [query, setQuery] = useState("");
   const matchesItem = (item: any) =>
     matches(item.name ?? String(item.id), query.trim());
@@ -365,10 +396,10 @@ function ItemStatsPanel({ items, boots }: { items: any[]; boots: any[] }) {
         />
       </div>
       {visibleItems.length > 0 && (
-        <ItemStatsTable items={visibleItems} label="아이템" />
+        <ItemStatsTable items={visibleItems} label="아이템" offline={offline} />
       )}
       {visibleBoots.length > 0 && (
-        <ItemStatsTable items={visibleBoots} label="신발" />
+        <ItemStatsTable items={visibleBoots} label="신발" offline={offline} />
       )}
       {!visibleItems.length && !visibleBoots.length && (
         <div className="empty-small" role="status">
@@ -381,7 +412,7 @@ function ItemStatsPanel({ items, boots }: { items: any[]; boots: any[] }) {
   );
 }
 
-function BuildBoots({ boots }: { boots: any[] }) {
+export function BuildBoots({ boots }: { boots: any[] }) {
   return (
     <section className="build-boots" aria-label="신발">
       <h4>신발</h4>
@@ -457,7 +488,7 @@ function BuildPreparation({ build }: { build: any }) {
     </div>
   );
 }
-function useSaved<T>(key: string, fallback: T) {
+export function useSaved<T>(key: string, fallback: T) {
   const [v, set] = useState<T>(() => {
     try {
       return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;

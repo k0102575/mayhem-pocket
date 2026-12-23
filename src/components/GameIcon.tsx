@@ -30,9 +30,11 @@ export function GameIcon({
       style={{ width: size, height: size }}
       className="game-icon"
       src={
-        "/api/image?url=" +
-        encodeURIComponent(url) +
-        (retry ? "&retry=" + retry : "")
+        location.protocol === "file:"
+          ? url
+          : "/api/image?url=" +
+            encodeURIComponent(url) +
+            (retry ? "&retry=" + retry : "")
       }
       alt={name}
       onError={() => setBad(true)}

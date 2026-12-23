@@ -1,11 +1,23 @@
-name: Check
-on: [push, pull_request]
+name: Check AramHex Windows package
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Run real public AramHex HTTPS update in addition to fixture tests
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
-    runs-on: windows-latest
-    timeout-minutes: 25
+    runs-on: windows-2022
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,11 +27,23 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Verify Windows tray package
+      - name: Verify Windows Framework package and offline Chrome
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.live }}
         run: node scripts/check-windows.mjs
+      - name: Verify Windows Framework package, offline Chrome and public HTTPS
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.live }}
+        run: node scripts/check-windows.mjs --live
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
-          name: windows-tray-package
+          name: windows-aramhex-package
+          if-no-files-found: error
           path: |
             release/*.zip
             release/*.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-aramhex-verification
+          if-no-files-found: warn
+          path: release/aramhex-verification.json

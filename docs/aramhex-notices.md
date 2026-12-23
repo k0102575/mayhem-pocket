@@ -1,0 +1,11 @@
+# Third-party notices
+
+Data: [AramHex / czgreat/aramhex-data](https://github.com/czgreat/aramhex-data), licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Mayhem Pocket uses and transforms the public statistics for non-commercial use. Korean game names and assets are retrieved from [Riot Data Dragon](https://ddragon.leagueoflegends.com/) and [CommunityDragon](https://raw.communitydragon.org/). Downloaded data and assets are not included in the source repository or distribution folder.
+
+Mayhem Pocket isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+Game names and images belong to their respective rights holders. This project does not grant a license to redistribute upstream datasets or assets.
+
+UI button code follows the shadcn/ui MIT-licensed pattern (Copyright shadcn). Bundled UI dependency license notices are included in THIRD_PARTY_LICENSES.txt in the Windows distribution. The C# Windows package uses the operating system .NET Framework and does not distribute the Node.js runtime.
+
+shadcn/ui MIT license: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

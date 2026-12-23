@@ -4,10 +4,13 @@ on:
     tags: ["v*"]
 permissions:
   contents: read
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   package:
-    runs-on: windows-latest
-    timeout-minutes: 25
+    runs-on: windows-2022
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,14 +29,21 @@ jobs:
           if (!(Test-Path "docs/releases/$env:GITHUB_REF_NAME.md")) { throw "Release notes missing" }
       - run: npm test
       - run: npm run build
-      - name: Verify Windows tray package
-        run: node scripts/check-windows.mjs
+      - name: Verify release ZIP, Framework updater, public HTTPS and offline Chrome
+        run: node scripts/check-windows.mjs --live
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release
+          if-no-files-found: error
           path: |
             release/*.zip
             release/*.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-release-verification
+          if-no-files-found: warn
+          path: release/aramhex-verification.json
   publish:
     needs: package
     runs-on: ubuntu-latest
@@ -45,12 +55,17 @@ jobs:
         with:
           name: windows-release
           path: release
+      - name: Verify downloaded release checksum
+        working-directory: release
+        run: sha256sum --check *.sha256
       - uses: softprops/action-gh-release@v2
         with:
-          prerelease: false
-          make_latest: true
+          name: ${{ contains(github.ref_name, '-') && format('{0} · 테스트 버전', github.ref_name) || github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ contains(github.ref_name, '-') && 'false' || 'true' }}
           generate_release_notes: false
           body_path: docs/releases/${{ github.ref_name }}.md
+          fail_on_unmatched_files: true
           files: |
             release/*.zip
             release/*.sha256

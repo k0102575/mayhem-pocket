@@ -1,14 +1,18 @@
 {
   "name": "mayhem-pocket",
-  "version": "0.1.13",
+  "version": "0.2.0-beta.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite\"",
-    "build": "tsc --noEmit && vite build && node scripts/build-server.mjs",
-    "start": "node dist/server/index.js",
+    "build": "tsc --noEmit && node scripts/build-aramhex.mjs",
     "test": "node scripts/test.mjs",
-    "package:windows": "node scripts/package-windows.mjs"
+    "package:windows": "npm run build && node scripts/package-windows.mjs",
+    "build:aramhex": "npm run build",
+    "build:aramhex:windows": "npm run build && node scripts/build-aramhex-launcher.mjs",
+    "build:legacy": "tsc --noEmit && vite build && node scripts/build-server.mjs",
+    "check:windows": "npm run build && node scripts/check-windows.mjs",
+    "dev:legacy": "concurrently -k \"tsx watch server/index.ts\" \"vite\"",
+    "start:legacy": "node dist/server/index.js"
   },
   "dependencies": {
     "@fastify/static": "^10.1.8",

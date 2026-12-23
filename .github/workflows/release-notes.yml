@@ -19,7 +19,7 @@ jobs:
             const fs = require('node:fs/promises');
             const directory = 'docs/releases';
             for (const file of await fs.readdir(directory)) {
-              if (!/^v\d+\.\d+\.\d+\.md$/.test(file)) continue;
+              if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\.md$/.test(file)) continue;
               const tag = file.slice(0, -3);
               let release;
               try {

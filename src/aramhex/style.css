@@ -1,0 +1,288 @@
+.aramhex-app {
+  padding: 0 20px;
+  max-width: 1560px;
+}
+.aramhex-app > header {
+  height: 52px;
+  margin-bottom: 10px;
+}
+.aramhex-app .brand {
+  font-size: 16px;
+}
+.aramhex-app .brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+.aramhex-app .header-right {
+  gap: 12px;
+}
+.aramhex-app .data-version {
+  font-size: 12px;
+  color: var(--scan-muted);
+}
+.aramhex-app .source-info {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  background: var(--scan-surface);
+  border: 1px solid var(--scan-border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--scan-muted);
+}
+.aramhex-app .source-info strong {
+  color: var(--scan-text);
+  margin-right: 8px;
+}
+.aramhex-app .workspace {
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 0;
+  align-items: start;
+}
+.aramhex-app aside {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 75px);
+  min-height: 520px;
+  padding: 10px 8px;
+}
+.aramhex-app .champion-list {
+  max-height: none;
+  overflow-y: auto;
+}
+.aramhex-app .champion-row {
+  padding: 6px 8px;
+  margin-bottom: 2px;
+}
+.aramhex-app .champion-row .game-icon {
+  width: 34px !important;
+  height: 34px !important;
+}
+.aramhex-app .list-head {
+  padding: 10px 8px 6px;
+}
+.aramhex-app .champion-header {
+  padding: 10px 16px;
+  gap: 12px;
+  min-height: 0;
+}
+.aramhex-app .champion-title h2 {
+  margin: 0 0 2px;
+  font-size: 22px;
+}
+.aramhex-app .tabs {
+  min-height: 38px;
+  padding: 0 16px;
+}
+.aramhex-app .tabs > button {
+  padding: 9px 0;
+}
+.aramhex-app .overview {
+  padding: 10px 16px 14px;
+}
+.aramhex-app .overview h3 {
+  margin: 0 0 6px;
+}
+.aramhex-app .overview-preparation {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 0 8px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--scan-border);
+}
+.aramhex-app .overview-preparation h3 {
+  margin: 0;
+  white-space: nowrap;
+}
+.aramhex-app .spell-pairs {
+  display: flex;
+  gap: 12px;
+}
+.aramhex-app .spell-pair {
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.aramhex-app .spell-pair > span {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+.aramhex-app .spell-pair .game-icon {
+  width: 26px !important;
+  height: 26px !important;
+}
+.aramhex-app .spell-pair small {
+  font-size: 11px;
+}
+.aramhex-app .overview-augment-grid {
+  gap: 8px;
+}
+.aramhex-app .overview-augment-grid h4 {
+  margin: 0 0 4px;
+}
+.aramhex-app .compact-augments th {
+  padding: 4px 6px;
+  height: auto;
+}
+.aramhex-app .compact-augments td {
+  padding: 3px 6px;
+  height: auto;
+}
+.aramhex-app .compact-augments td:first-child {
+  width: 35px;
+}
+.aramhex-app .compact-augments .augment-name {
+  gap: 6px;
+  font-size: 13px;
+}
+.aramhex-app .compact-augments .game-icon {
+  width: 29px !important;
+  height: 29px !important;
+}
+.aramhex-app .overview-augment-actions {
+  margin-top: 4px;
+}
+.aramhex-app .overview-augment-actions button {
+  height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.aramhex-app .overview-build {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.aramhex-app .overview-core-builds {
+  gap: 0;
+}
+.aramhex-app .overview-core-build {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--scan-border);
+}
+.aramhex-app .overview-core-build > .rank {
+  flex: 0 0 18px;
+}
+.aramhex-app .core-items {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.aramhex-app .core-item {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.aramhex-app .core-item small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--scan-text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.aramhex-app .route-arrow {
+  flex: 0 0 14px;
+  color: var(--scan-muted);
+}
+.aramhex-app .route-stat {
+  flex: 0 0 152px;
+  display: grid;
+  gap: 1px;
+  text-align: right;
+}
+.aramhex-app .route-stat small {
+  font-size: 11px;
+}
+.aramhex-app .build-boots {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+.aramhex-app .build-boots h4 {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--scan-text);
+}
+.aramhex-app .build-boots .situational {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.aramhex-app .build-boots .situational > div {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  max-width: none;
+}
+.aramhex-app .build-boots .game-icon {
+  width: 28px !important;
+  height: 28px !important;
+}
+.aramhex-app .build-boots small {
+  font-size: 11px;
+  text-align: left;
+}
+.aramhex-footer {
+  padding: 8px 0;
+  color: var(--scan-muted);
+  font-size: 11px;
+}
+@media (max-width: 960px) {
+  .aramhex-app .workspace {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+  .aramhex-app .core-item {
+    flex-direction: column;
+    text-align: center;
+  }
+  .aramhex-app .route-stat {
+    flex-basis: 100px;
+  }
+  .aramhex-app .local {
+    display: none;
+  }
+  .aramhex-app .spell-pairs {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 650px) {
+  .aramhex-app {
+    padding: 0 8px;
+  }
+  .aramhex-app .workspace {
+    display: block;
+  }
+  .aramhex-app aside {
+    position: static;
+    min-height: 0;
+    max-height: 220px;
+  }
+  .aramhex-app .data-version {
+    display: none;
+  }
+  .aramhex-app .header-right {
+    gap: 2px;
+  }
+  .aramhex-app .overview-preparation {
+    flex-wrap: wrap;
+  }
+  .aramhex-app .route-stat {
+    flex-basis: 88px;
+  }
+}
