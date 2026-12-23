@@ -9,7 +9,6 @@ using System.Text;
 using System.Text.Json;
 #else
 using System.Web.Script.Serialization;
-using System.Text.RegularExpressions;
 #endif
 
 namespace MayhemPocket.AramHex
@@ -30,16 +29,39 @@ namespace MayhemPocket.AramHex
             // reserves that name for CLR type metadata, so protect it during parsing.
             if (!text.Contains("\"__type\"")) return serializer.DeserializeObject(text);
             var marker = "mayhemType" + Guid.NewGuid().ToString("N");
-            text = Regex.Replace(text, @"""(?:\.|[^""\])*""(?<colon>\s*:)?", match =>
-                match.Groups["colon"].Success && match.Value.Substring(0, match.Length - match.Groups["colon"].Length) == "\"__type\""
-                    ? "\"" + marker + "\"" + match.Groups["colon"].Value
-                    : match.Value);
+            text = ProtectTypeField(text, marker);
             var parsed = serializer.DeserializeObject(text);
             RestoreTypeField(parsed, marker);
             return parsed;
 #endif
         }
 #if !NET8_0
+        private static string ProtectTypeField(string text, string marker)
+        {
+            var result = new StringBuilder(text.Length);
+            var cursor = 0;
+            const string field = "\"__type\"";
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (text[i] != '"') continue;
+                var start = i++;
+                while (i < text.Length && text[i] != '"')
+                {
+                    if (text[i] == '\\') i++;
+                    i++;
+                }
+                if (i >= text.Length) break;
+                if (i - start + 1 != field.Length || String.CompareOrdinal(text, start, field, 0, field.Length) != 0) continue;
+                var next = i + 1;
+                while (next < text.Length && Char.IsWhiteSpace(text[next])) next++;
+                if (next >= text.Length || text[next] != ':') continue;
+                result.Append(text, cursor, start - cursor);
+                result.Append('"').Append(marker).Append('"');
+                cursor = i + 1;
+            }
+            result.Append(text, cursor, text.Length - cursor);
+            return result.ToString();
+        }
         private static void RestoreTypeField(object value, string marker)
         {
             var map = value as Dictionary<string, object>;
