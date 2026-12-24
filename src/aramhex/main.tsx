@@ -56,12 +56,18 @@ const champions: any[] =
           ...localIcon(snapshot.itemCatalog[row.id]),
           ...row,
         })),
-        builds: champ.builds.map((row: any) => ({
-          ...row,
-          items: row.items.map((id: number) =>
-            localIcon((snapshot.coreItemCatalog ?? snapshot.itemCatalog)[id]),
+        builds: champ.builds
+          .map((row: any) => ({
+            ...row,
+            items: row.items.map((id: number) =>
+              localIcon((snapshot.coreItemCatalog ?? snapshot.itemCatalog)[id]),
+            ),
+          }))
+          .sort((a: any, b: any) =>
+            (Number.isFinite(b.pick) ? b.pick : -1) -
+              (Number.isFinite(a.pick) ? a.pick : -1) ||
+            b.games - a.games,
           ),
-        })),
       }))
     : [];
 const tiers = championTiers(champions);
@@ -95,6 +101,14 @@ function App() {
   const [rarity, setRarity] = useState("all");
   const [info, setInfo] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (list.current) list.current.scrollTop = 0; }, [query]);
+  useEffect(() => { if (detail.current) detail.current.scrollTop = 0; }, [id, tab]);
+  useEffect(() => {
+    document.documentElement.classList.add("aramhex-root");
+    return () => document.documentElement.classList.remove("aramhex-root");
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -214,7 +228,7 @@ function App() {
             </span>
             <span>자체 티어</span>
           </div>
-          <div className="champion-list">
+          <div className="champion-list" ref={list}>
             {filtered.length === 0 && (
               <p className="empty-small">
                 {champions.length
@@ -307,7 +321,7 @@ function App() {
               </div>
               <div className="tabs" role="tablist">
                 {[
-                  ["summary", "요약"],
+                  ["summary", "빌드"],
                   ["augments", "증강 순위"],
                   ["items", "아이템 통계"],
                 ].map(([value, label]) => (
@@ -327,30 +341,46 @@ function App() {
                   </button>
                 ))}
               </div>
+              <div className="detail-scroll" ref={detail} tabIndex={0} aria-label="챔피언 상세 내용">
               {tab === "summary" ? (
                 <div
                   className="overview"
                   role="tabpanel"
-                  aria-label="챔피언 요약"
+                  aria-label="챔피언 빌드"
                 >
-                  <section className="overview-preparation">
-                    <h3>소환사 주문</h3>
-                    <div className="spell-pairs">
-                      {champ.spells.map((pair: any, index: number) => (
-                        <div className="spell-pair" key={index}>
-                          {pair.items.map((s: any) => (
-                            <span key={s.id}>
-                              <Icon url={s.iconUrl} name={s.name} size={32} />
-                              <small>{s.name}</small>
-                            </span>
-                          ))}
-                          <small>{pair.games.toLocaleString()} 경기</small>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
+                  <div className="overview-loadout">
+                    <section className="overview-preparation">
+                      <h3>소환사 주문</h3>
+                      <div className="spell-pairs">
+                        {champ.spells.length === 0 && (
+                          <p className="muted">저장된 주문 정보가 없습니다.</p>
+                        )}
+                        {champ.spells.map((pair: any, index: number) => (
+                          <div
+                            className="spell-pair"
+                            key={index}
+                            role="group"
+                            aria-label={`추천 주문 조합 ${index + 1}`}
+                          >
+                            {pair.items.map((s: any) => (
+                              <span key={s.id}>
+                                <Icon url={s.iconUrl} name={s.name} size={32} />
+                                <small>{s.name}</small>
+                              </span>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                    <BuildBoots
+                      boots={champ.boots
+                        .filter((b: any) => !b.stats.lowSample && b.id !== 1001)
+                        .slice(0, 3)}
+                    />
+                  </div>
                   <OverviewAugments
                     offline
+                    showDescription={false}
                     key={champ.id}
                     augments={champ.augments.filter(
                       (a: any) => !a.stats.lowSample,
@@ -360,7 +390,7 @@ function App() {
                     <h3>
                       핵심 아이템 빌드{" "}
                       <span>
-                        · {core?.patch ?? "—"} ·{" "}
+                        · 픽률순 · {core?.patch ?? "—"} ·{" "}
                         {core?.all_fallback_heroes?.includes(String(champ.id))
                           ? "전체 표본"
                           : "상위 5% 표본"}
@@ -412,11 +442,6 @@ function App() {
                       ))}
                     </div>
                   </section>
-                  <BuildBoots
-                    boots={champ.boots
-                      .filter((b: any) => !b.stats.lowSample && b.id !== 1001)
-                      .slice(0, 3)}
-                  />
                 </div>
               ) : tab === "items" ? (
                 <ItemStatsPanel
@@ -459,6 +484,7 @@ function App() {
                   />
                 </div>
               )}
+              </div>
             </>
           )}
         </section>

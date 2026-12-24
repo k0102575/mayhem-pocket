@@ -100,7 +100,7 @@ function AugmentName({
     anchor.current = element;
     clearHide();
     const rect = element.getBoundingClientRect();
-    const width = Math.min(360, window.innerWidth - 24);
+    const width = Math.min(offline ? 420 : 360, window.innerWidth - 24);
     const belowSpace = window.innerHeight - rect.bottom - 20;
     const aboveSpace = rect.top - 20;
     const above = belowSpace < 260 && aboveSpace > belowSpace;
@@ -186,8 +186,10 @@ export function AugmentTable({
   compact = false,
   empty,
   offline = false,
+  showDescription = true,
 }: {
   offline?: boolean;
+  showDescription?: boolean;
   augments: any[];
   compact?: boolean;
   empty: string;
@@ -216,7 +218,14 @@ export function AugmentTable({
                 </span>
               </td>
               <td>
-                <AugmentName augment={a} compact={compact} offline={offline} />
+                {showDescription ? (
+                  <AugmentName augment={a} compact={compact} offline={offline} />
+                ) : (
+                  <div className="augment-name">
+                    <Icon url={a.iconUrl} name={a.name ?? String(a.id)} size={36} />
+                    <span>{a.name ?? a.id}</span>
+                  </div>
+                )}
               </td>
               {!compact && (
                 <>
@@ -237,9 +246,11 @@ export function AugmentTable({
 export function OverviewAugments({
   augments,
   offline = false,
+  showDescription = true,
 }: {
   augments: any[];
   offline?: boolean;
+  showDescription?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const gridId = useId();
@@ -255,6 +266,7 @@ export function OverviewAugments({
             <AugmentTable
               augments={group.augments.slice(0, expanded ? 10 : 5)}
               offline={offline}
+              showDescription={showDescription}
               compact
               empty="저장된 증강 정보가 없습니다."
             />

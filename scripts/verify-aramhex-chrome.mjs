@@ -279,17 +279,24 @@ export async function verifyChrome(root, profile, opts = {}) {
     await chrome.wait(
       `document.querySelectorAll('.overview-core-build').length===${first.builds.length}`,
     );
+    assert.equal(await chrome.evaluate("document.querySelectorAll('.overview-loadout > section').length"), 2);
+    assert.equal(await chrome.evaluate("document.querySelector('.overview-preparation').textContent.includes('경기')"), false);
+    assert.equal(await chrome.evaluate("document.querySelectorAll('.overview-loadout .build-boots').length"), 1);
+    assert.equal(await chrome.evaluate("document.querySelectorAll('.overview-build .build-boots').length"), 0);
+    const expectedBuilds = [...first.builds]
+      .sort((a, b) => (Number.isFinite(b.pick) ? b.pick : -1) - (Number.isFinite(a.pick) ? a.pick : -1) || b.games - a.games)
+      .map((build) => build.items.map((id) => (snapshot.coreItemCatalog ?? snapshot.itemCatalog)[id].name));
+    assert.deepEqual(await chrome.evaluate("[...document.querySelectorAll('.overview-core-build')].map(row=>[...row.querySelectorAll('.core-item small')].map(item=>item.textContent))"), expectedBuilds);
+    assert.equal(await chrome.evaluate("document.querySelectorAll('.overview-loadout .spell-pair[role=group]').length"), first.spells.length);
     await chrome.wait(
       "[...document.querySelectorAll('.overview img')].filter(i=>i.getBoundingClientRect().top<innerHeight).every(i=>i.complete&&i.naturalWidth>0)",
     );
     await chrome.wait(
       `document.querySelectorAll('.compact-augments tbody tr').length===${rows(5)}`,
     );
-    await chrome.evaluate(
-      "document.querySelector('.augment-tooltip-trigger').click()",
-    );
-    await chrome.wait("!!document.querySelector('[role=tooltip]')");
-    await chrome.evaluate("document.activeElement.blur()");
+    assert.equal(await chrome.evaluate("document.querySelectorAll('.overview .augment-tooltip-trigger').length"), 0);
+    await chrome.evaluate("document.querySelector('.overview .augment-name').dispatchEvent(new MouseEvent('mouseover', {bubbles:true})); document.querySelector('.overview .augment-name').click()");
+    assert.equal(await chrome.evaluate("!!document.querySelector('[role=tooltip]')"), false);
     const expanded = await chrome.evaluate(
       `${button("등급별 10개 보기")} !== undefined`,
     );
@@ -302,6 +309,8 @@ export async function verifyChrome(root, profile, opts = {}) {
     }
     await chrome.evaluate(`${button("증강 순위")}.click()`);
     await chrome.wait("!!document.querySelector('[aria-label=\"증강 검색\"]')");
+    await chrome.evaluate("document.querySelector('.augment-tooltip-trigger').click()");
+    await chrome.wait("!!document.querySelector('[role=tooltip]')");
     await chrome.evaluate(input("증강 검색", augmentName));
     await chrome.wait(
       `[...document.querySelectorAll('tbody tr')].some(row=>row.textContent.includes(${JSON.stringify(augmentName)})) && [...document.querySelectorAll('tbody tr')].every(row=>row.textContent.includes(${JSON.stringify(augmentName)}))`,
@@ -314,7 +323,7 @@ export async function verifyChrome(root, profile, opts = {}) {
     await chrome.wait(
       `[...document.querySelectorAll('tbody tr')].some(row=>row.textContent.includes(${JSON.stringify(itemName)})) && [...document.querySelectorAll('tbody tr')].every(row=>row.textContent.includes(${JSON.stringify(itemName)}))`,
     );
-    await chrome.evaluate(`${button("요약")}.click()`);
+    await chrome.evaluate(`${button("빌드")}.click()`);
     await chrome.wait("!!document.querySelector('[aria-label=\"즐겨찾기\"]')");
     await chrome.wait(
       `document.querySelectorAll('.compact-augments tbody tr').length===${rows(5)}`,
@@ -347,11 +356,53 @@ export async function verifyChrome(root, profile, opts = {}) {
     await chrome.evaluate(selectChampion(first.name));
     await chrome.wait("!!document.querySelector('.overview-core-build')");
     checkOffline();
+    for (const [width, height] of [[3072, 1600], [2560, 1300], [1440, 800], [1024, 650], [600, 500]]) {
+      await chrome.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: width === 3072 ? 1.25 : width === 2560 ? 1.5 : 1, mobile: false});
+      await chrome.wait(`innerWidth === ${width}`);
+      const measure = () => chrome.evaluate(`(()=>{const r = s => document.querySelector(s).getBoundingClientRect(); const a=r('.search'), b=r('.detail'); return {left:a.left, right:b.left, width:b.width, horizontal:document.documentElement.scrollWidth-innerWidth, size:document.querySelector('.champion-label') ? parseFloat(getComputedStyle(document.querySelector('.champion-label')).fontSize) : null}})()`);
+      const initial = await measure();
+      assert.ok(initial.horizontal <= 1, `Horizontal overflow at ${width}: ${JSON.stringify(initial)}`);
+      if (width >= 1800) {
+        assert.ok(initial.size >= 18);
+        const sizes = await chrome.evaluate("[...document.querySelectorAll('.champion-row .game-icon, .overview .game-icon')].map(icon=>[icon.getBoundingClientRect().width,icon.getBoundingClientRect().height])");
+        assert.ok(sizes.length > 0 && sizes.every(([w,h])=>Math.abs(w-44)<1 && Math.abs(h-44)<1), `Consistent 44px icon sizes at ${width}`);
+        assert.ok(await chrome.evaluate("(()=>{const e=document.querySelector('.detail-scroll'); return e.scrollHeight<=e.clientHeight+1})()"), "Default build fits the 4K viewport");
+        await chrome.evaluate(input("챔피언 검색", "__no_match__"));
+        await chrome.wait("document.querySelectorAll('.champion-row').length===0");
+        assert.equal((await measure()).right, initial.right);
+        await chrome.evaluate(input("챔피언 검색", ""));
+        await chrome.wait(`document.querySelectorAll('.champion-row').length===${snapshot.champions.length}`);
+        await chrome.evaluate("document.querySelector('[aria-label=\"데이터 정보\"]').click()");
+        await chrome.wait("!!document.querySelector('.source-info')");
+        assert.equal((await measure()).right, initial.right);
+        await chrome.evaluate("document.querySelector('[aria-label=\"데이터 정보\"]').click()");
+        await chrome.wait("!document.querySelector('.source-info')");
+      }
+      await chrome.evaluate(`${button("증강 순위")}.click()`);
+      await chrome.wait("!!document.querySelector('.augment-tooltip-trigger')");
+      const changed = await measure();
+      if (width >= 851) {
+        for (const key of ['left','right','width']) assert.ok(Math.abs(initial[key]-changed[key])<=1, `${width} layout shift ${key}`);
+        assert.ok(await chrome.evaluate("(()=>{const e=document.querySelector('.detail-scroll'); e.scrollTop=e.scrollHeight; return e.scrollHeight<=e.clientHeight || e.scrollTop>0})()"));
+      }
+      await chrome.evaluate(`${button("빌드")}.click()`);
+      await chrome.wait("!!document.querySelector('.overview-core-build')");
+      assert.equal(await chrome.evaluate("document.querySelector('.detail-scroll').scrollTop"), 0);
+      console.log(`PASS UI viewport ${width}x${height}`);
+    }
+    await chrome.send("Emulation.setDeviceMetricsOverride", {width:2560,height:1300,deviceScaleFactor:1,mobile:false});
+    await chrome.wait("innerWidth === 2560");
     if (opts.screenshot) {
       const image = await chrome.send("Page.captureScreenshot", {
         format: "png",
       });
       await writeFile(opts.screenshot, Buffer.from(image.data, "base64"));
+    }
+    if (opts.darkScreenshot) {
+      await chrome.evaluate("document.querySelector('[aria-label=\"다크 모드로 전환\"]').click()");
+      await chrome.wait("document.documentElement.dataset.theme==='dark'");
+      const image = await chrome.send("Page.captureScreenshot", { format: "png" });
+      await writeFile(opts.darkScreenshot, Buffer.from(image.data, "base64"));
     }
     console.log(
       "Chrome file:// offline, search, icons, tooltip, 10/5 and tabs, theme/favorites after full browser exit verified",

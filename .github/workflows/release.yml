@@ -69,3 +69,23 @@ jobs:
           files: |
             release/*.zip
             release/*.sha256
+      - name: Remove superseded AramHex beta release
+        if: ${{ github.ref_name == 'v0.2.0' }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            let beta;
+            try {
+              ({ data: beta } = await github.rest.repos.getReleaseByTag({
+                ...context.repo, tag: 'v0.2.0-beta.1',
+              }));
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              core.info('Beta release already absent');
+              return;
+            }
+            if (!beta.prerelease) throw new Error('Expected prerelease');
+            await github.rest.repos.deleteRelease({
+              ...context.repo, release_id: beta.id,
+            });
+            core.info('Removed v0.2.0-beta.1 release');

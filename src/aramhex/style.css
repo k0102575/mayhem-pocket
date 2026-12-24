@@ -286,3 +286,280 @@
     flex-basis: 88px;
   }
 }
+
+/* Readable desktop layout, with a single scroll region per pane. */
+.aramhex-app {
+  --game-icon-size: 40px;
+  --body-size: 15px;
+  --name-size: 16px;
+  max-width: 1900px;
+  font-size: var(--body-size);
+}
+.aramhex-app .workspace { grid-template-columns: 270px minmax(0, 1fr); }
+.aramhex-app .champion-label { font-size: var(--name-size); min-width: 0; overflow-wrap: anywhere; }
+.aramhex-app .champion-label small, .aramhex-app .list-head,
+.aramhex-app .data-version, .aramhex-app .route-stat small,
+.aramhex-app .spell-pair small, .aramhex-app .build-boots small { font-size: 13px; }
+.aramhex-app .search input { font-size: var(--body-size); }
+.aramhex-app .workspace :is(.game-icon, .icon-fallback) {
+  width: var(--game-icon-size) !important;
+  height: var(--game-icon-size) !important;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+.aramhex-app .champion-header > :is(.game-icon, .icon-fallback) {
+  width: 60px !important;
+  height: 60px !important;
+}
+.aramhex-app .champion-title h2 { font-size: 26px; }
+.aramhex-app .tabs > button { font-size: var(--name-size); }
+.aramhex-app .overview h3, .aramhex-app .item-stats-group h3 { font-size: calc(var(--name-size) + 1px); }
+.aramhex-app .overview-augment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.aramhex-app .overview-augment-grid > section { min-width: 0; }
+.aramhex-app .augment-name, .aramhex-app .compact-augments .augment-name,
+.aramhex-app table { font-size: var(--body-size); }
+.aramhex-app .augment-name > div, .aramhex-app .augment-name > span { min-width: 0; overflow-wrap: anywhere; }
+.aramhex-app th { font-size: 13px; }
+.aramhex-app .core-item small { font-size: calc(var(--body-size) - 1px); }
+.aramhex-app .overview-augment-actions button { font-size: 13px; height: 32px; }
+.aramhex-app .tier-badge { font-size: 14px; }
+.aramhex-app .detail-scroll { min-width: 0; min-height: 0; }
+.aramhex-app .detail-scroll .table-wrap { max-height: none; overflow: visible; scrollbar-gutter: auto; }
+.aramhex-app .detail-scroll .compact-augments th { position: static; }
+.aramhex-app .champion-list, .aramhex-app .detail-scroll { scrollbar-width: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.aramhex-app .empty { height: auto; min-height: 220px; flex: 1; }
+.aramhex-root .augment-tooltip { width: min(420px, calc(100vw - 24px)); font-size: 15px; }
+.aramhex-root .augment-tooltip strong { font-size: 16px; }
+@media (min-width: 851px) and (min-height: 560px) {
+  html.aramhex-root { overflow: hidden; scrollbar-gutter: auto; }
+  .aramhex-app { height: 100dvh; display: flex; flex-direction: column; }
+  .aramhex-app > header, .aramhex-app .source-info, .aramhex-footer { flex: 0 0 auto; }
+  .aramhex-app .workspace { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .aramhex-app aside { position: static; min-height: 0; max-height: none; overflow: hidden; }
+  .aramhex-app .champion-list { min-height: 0; overflow-y: auto; }
+  .aramhex-app .detail { display: flex; flex-direction: column; min-height: 0; }
+  .aramhex-app .champion-header, .aramhex-app .tabs { flex: 0 0 auto; }
+  .aramhex-app .detail-scroll { flex: 1; overflow-y: auto; }
+  @supports not (scrollbar-gutter: stable) {
+    .aramhex-app .champion-list, .aramhex-app .detail-scroll { overflow-y: scroll; }
+  }
+}
+@media (min-width: 1800px) and (min-height: 800px) {
+  .aramhex-app { --game-icon-size: 44px; --body-size: 17px; --name-size: 18px; }
+  .aramhex-app .workspace { grid-template-columns: 320px minmax(0, 1fr); }
+  .aramhex-app .champion-label small, .aramhex-app .list-head,
+  .aramhex-app .route-stat small, .aramhex-app .spell-pair small,
+  .aramhex-app .build-boots small, .aramhex-app th { font-size: 14px; }
+  .aramhex-root .augment-tooltip { font-size: 16px; }
+}
+@media (max-width: 1100px) {
+  .aramhex-app .workspace { grid-template-columns: 225px minmax(0, 1fr); }
+  .aramhex-app .overview-augment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 850px), (max-height: 559px) {
+  .aramhex-app aside { position: static; min-height: 0; max-height: 300px; }
+  .aramhex-app .workspace { align-items: start; }
+}
+@media (max-width: 650px) {
+  .aramhex-app .overview-augment-grid { grid-template-columns: minmax(0, 1fr); }
+  .aramhex-app .core-items { flex-wrap: wrap; }
+  .aramhex-app .tabs { gap: 12px; }
+  .aramhex-app .filters { flex-wrap: wrap; }
+}
+
+.aramhex-app .overview-core-builds { max-width: 1500px; }
+.aramhex-app .search, .aramhex-app .list-head { flex-shrink: 0; }
+
+/* Layout hierarchy: shell → independent panes → sections → rows. */
+.aramhex-app {
+  --panel-bg: light-dark(#f1eef5, #18191f);
+  --subpanel-bg: light-dark(#faf8fc, #1e2028);
+  --panel-border: light-dark(#d9d3e2, #363640);
+  --section-gap: 20px;
+  --section-pad: 20px;
+  --row-gap: 10px;
+}
+.aramhex-app > header {
+  height: 64px;
+  margin-bottom: 16px;
+}
+.aramhex-app .workspace {
+  gap: 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.aramhex-app aside,
+.aramhex-app .detail {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.aramhex-app aside { padding: 14px 10px 10px; }
+.aramhex-app aside > .search { margin: 0 4px; }
+.aramhex-app .list-head { padding: 16px 8px 10px; }
+.aramhex-app .champion-row { padding: 8px; gap: 10px; margin-bottom: 4px; }
+.aramhex-app .champion-label small { margin-top: 4px; }
+.aramhex-app .champion-header { padding: 20px 24px 18px; gap: 16px; }
+.aramhex-app .champion-title > span,
+.aramhex-app .metric small { font-size: 13px; color: var(--scan-muted); }
+.aramhex-app .metric { margin-right: 0; }
+.aramhex-app .metric strong { font-size: 28px; }
+.aramhex-app .tabs { padding: 0 24px; gap: 8px; min-height: 48px; }
+.aramhex-app .tabs > button { padding: 11px 16px; gap: 8px; }
+.aramhex-app .tabs > button.active { border-radius: 6px 6px 0 0; }
+.aramhex-app .overview {
+  display: grid;
+  gap: var(--section-gap);
+  padding: 24px;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.aramhex-app .overview h3 { margin: 0; font-weight: 700; line-height: 1.4; }
+.aramhex-app .overview-loadout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.aramhex-app .overview-loadout > section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 14px var(--section-pad);
+  margin: 0;
+  gap: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--subpanel-bg);
+}
+.aramhex-app .overview-loadout .build-boots h4 {
+  font-size: calc(var(--name-size) + 1px);
+  line-height: 1.4;
+}
+.aramhex-app .overview-loadout .spell-pairs { flex-wrap: wrap; gap: 14px; }
+.aramhex-app .overview-loadout .spell-pair,
+.aramhex-app .overview-loadout .spell-pair + .spell-pair {
+  gap: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  flex-wrap: nowrap;
+}
+.aramhex-app .overview-loadout .spell-pair > span { gap: 8px; }
+.aramhex-app .overview-loadout .build-boots .situational { gap: 10px 18px; }
+.aramhex-app .overview-loadout .build-boots .situational > div { min-width: 0; }
+.aramhex-app .overview-loadout .build-boots small { overflow-wrap: anywhere; }
+.aramhex-app .overview-loadout .spell-pair small,
+.aramhex-app .overview-loadout .build-boots small { font-size: calc(var(--body-size) - 1px); }
+.aramhex-app .overview-augments {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.aramhex-app .overview-augments > h3 { grid-column: 1; grid-row: 1; }
+.aramhex-app .overview-augment-actions { grid-column: 2; grid-row: 1; margin: 0; }
+.aramhex-app .overview-augment-actions button { height: 36px; padding: 6px 12px; }
+.aramhex-app .overview-augment-grid { grid-column: 1 / -1; gap: 12px; align-items: stretch; }
+.aramhex-app .overview-augment-grid > section {
+  --rarity-color: light-dark(#526781, #a4b8d4);
+  padding: 14px;
+  background: var(--subpanel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+}
+.aramhex-app .overview-augment-grid > section[aria-label="골드"] { --rarity-color: light-dark(#906316, #e1bb70); }
+.aramhex-app .overview-augment-grid > section[aria-label="프리즘"] { --rarity-color: light-dark(#80509e, #c7a2ee); }
+.aramhex-app .overview-augment-grid h4 {
+  margin: 0 0 8px;
+  padding: 0 0 8px;
+  border-bottom: 2px solid var(--rarity-color);
+  color: var(--rarity-color);
+  font-size: var(--body-size);
+  font-weight: 700;
+}
+.aramhex-app .compact-augments thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.aramhex-app .compact-augments td { padding: 5px 4px; }
+.aramhex-app .compact-augments td:first-child { width: 30px; }
+.aramhex-app .compact-augments tbody tr:last-child td { border-bottom: 0; }
+.aramhex-app .compact-augments .rank { font-size: 14px; font-variant-numeric: tabular-nums; }
+.aramhex-app .compact-augments .augment-name { gap: var(--row-gap); }
+.aramhex-app .overview-build {
+  margin: 0;
+  padding: var(--section-pad);
+  background: var(--subpanel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+}
+.aramhex-app .overview-build > h3 { margin-bottom: 14px; }
+.aramhex-app .overview-build > h3 span { font-size: 13px; font-weight: 500; }
+.aramhex-app .overview-core-builds { gap: 8px; }
+.aramhex-app .overview-core-build { gap: 12px; padding: 10px 0; border-color: var(--panel-border); }
+.aramhex-app .overview-core-build > .rank { font-size: 14px; flex-basis: 24px; text-align: center; }
+.aramhex-app .core-items { gap: 12px; max-width: 980px; }
+.aramhex-app .core-item { gap: 9px; }
+.aramhex-app .route-arrow { flex-basis: 18px; }
+.aramhex-app .route-stat { flex-basis: 155px; margin-left: auto; gap: 4px; font-variant-numeric: tabular-nums; }
+.aramhex-app .build-boots { margin: 16px 0 0; gap: 20px; align-items: center; }
+.aramhex-app .build-boots h4 { font-size: var(--body-size); font-weight: 700; opacity: 1; }
+.aramhex-app .build-boots .situational { gap: 16px; }
+.aramhex-app .build-boots .situational > div { gap: 8px; }
+.aramhex-app .filters { align-items: center; flex-wrap: wrap; padding: 20px 24px 12px; }
+.aramhex-app .pills button { font-size: 14px; padding: 8px 12px; }
+.aramhex-app .augment-search { margin: 0 24px 16px; }
+.aramhex-app .item-stats-group { margin: 20px 24px; }
+.aramhex-app .item-stats-group h3 { margin: 0 0 12px; }
+.aramhex-app .item-stats-group .table-wrap { padding: 0; }
+.aramhex-app .item-stats-name { gap: 12px; }
+.aramhex-app .detail-scroll th { padding: 10px 12px; }
+.aramhex-app .detail-scroll td { padding: 8px 12px; }
+.aramhex-app .detail-scroll .compact-augments td { padding: 5px 4px; }
+.aramhex-footer { padding: 12px 0; }
+@media (min-width: 1800px) and (min-height: 800px) {
+  .aramhex-app { --section-gap: 24px; --section-pad: 24px; --row-gap: 12px; }
+  .aramhex-app .workspace { gap: 20px; }
+  .aramhex-app .overview { padding: 28px; }
+  .aramhex-app .overview-augment-grid, .aramhex-app .overview-loadout { gap: 16px; }
+  .aramhex-app .overview-augment-grid > section { padding: 16px; }
+  .aramhex-app .champion-header { padding: 24px 28px 20px; }
+  .aramhex-app .tabs { padding-inline: 28px; }
+}
+@media (max-width: 1100px) {
+  .aramhex-app { --section-gap: 16px; --section-pad: 14px; }
+  .aramhex-app .workspace { gap: 10px; }
+  .aramhex-app .overview { padding: 16px; }
+  .aramhex-app .overview-loadout { grid-template-columns: minmax(0, 1fr); }
+  .aramhex-app .overview-augment-grid > section { padding: 10px; }
+  .aramhex-app .core-items { gap: 5px; }
+  .aramhex-app .route-stat { flex-basis: 100px; }
+}
+@media (max-width: 650px) {
+  .aramhex-app .detail { margin-top: 12px; }
+  .aramhex-app .overview { padding: 12px; }
+  .aramhex-app .champion-header { padding: 16px; }
+  .aramhex-app .tabs { padding: 0 8px; gap: 4px; }
+  .aramhex-app .tabs > button { padding: 10px 8px; }
+  .aramhex-app .overview-build > h3 span { display: block; margin: 4px 0 0; }
+  .aramhex-app .overview-core-build { gap: 6px; }
+  .aramhex-app .route-stat { flex-basis: 86px; }
+  .aramhex-app .build-boots { flex-wrap: wrap; gap: 10px; }
+}
+
+/* Secondary information stays readable in both themes. */
+.aramhex-app .champion-label small,
+.aramhex-app .list-head,
+.aramhex-app .tabs > button:not(.active),
+.aramhex-app .rank:not(.top) { color: var(--scan-muted); }
+.aramhex-app .overview-augment-actions button { color: var(--scan-text); }

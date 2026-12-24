@@ -19,7 +19,7 @@ namespace MayhemPocket.AramHex
         internal PublicSource()
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("MayhemPocket/0.2.0-beta.1");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("MayhemPocket/0.2.0");
         }
         public byte[] Read(string url)
         {
