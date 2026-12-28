@@ -54,8 +54,15 @@ namespace MayhemPocket.AramHex
             var prefix = Cache.AramHex + "data-v" + Json.Str(latest, "seq") + "/" + Json.Str(latest, "path") + "/";
             report("변경된 통계 파일 확인 및 SHA-256 검증 중…");
             var stats = new System.Collections.Concurrent.ConcurrentDictionary<string, object>();
-            Parallel.ForEach(Snapshot.StatFiles, new ParallelOptions { MaxDegreeOfParallelism = 6 }, name =>
-                stats[name] = cache.Stats(prefix + name + ".json", Json.Get(Json.Get(latest, "files"), name + ".json")));
+            var files = Json.Get(latest, "files");
+            // Identical tables share one cache path. Keep each hash on a single worker.
+            var groups = Snapshot.StatFiles.GroupBy(name =>
+                Json.Str(Json.Get(files, name + ".json"), "sha256"), StringComparer.OrdinalIgnoreCase);
+            Parallel.ForEach(groups, new ParallelOptions { MaxDegreeOfParallelism = 6 }, group =>
+            {
+                foreach (var name in group)
+                    stats[name] = cache.Stats(prefix + name + ".json", Json.Get(files, name + ".json"));
+            });
             report("한국어 게임 리소스 버전 확인 중…");
             var versions = Json.Array(Json.Parse(cache.Resource(Cache.Dragon + "api/versions.json", refresh: true))).Cast<string>().ToArray();
             var gameVersion = versions.FirstOrDefault(v => v.StartsWith(patch + ".", StringComparison.Ordinal) && Regex.IsMatch(v, @"^\d+\.\d+\.\d+$"));

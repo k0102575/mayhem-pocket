@@ -185,7 +185,10 @@ try {
     passed("First offline Chrome launch shows missing-data message");
   }
   const source = ["--fixture", fixture];
-  assert.match(run(source), /데이터 갱신 완료/);
+  // The fixture shares one content hash across three tables. Only the first URL is needed.
+  assert.equal(latest.files["heroes.json"].sha256, latest.files["equipment_heroes.json"].sha256);
+  assert.match(run([...source, "--fail-url", "/equipment_heroes.json"]), /데이터 갱신 완료/);
+  passed("Shared statistics hash reused without a duplicate download");
   const first = await published();
   assert.equal(first.champions.length, 2);
   assert.equal(first.champions[0].builds.length, 2);
