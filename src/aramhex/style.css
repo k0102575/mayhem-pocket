@@ -344,7 +344,7 @@
     .aramhex-app .champion-list, .aramhex-app .detail-scroll { overflow-y: scroll; }
   }
 }
-@media (min-width: 1800px) and (min-height: 800px) {
+@media (min-width: 2400px) and (min-height: 1150px) {
   .aramhex-app { --game-icon-size: 44px; --body-size: 17px; --name-size: 18px; }
   .aramhex-app .workspace { grid-template-columns: 320px minmax(0, 1fr); }
   .aramhex-app .champion-label small, .aramhex-app .list-head,
@@ -527,7 +527,7 @@
 .aramhex-app .detail-scroll td { padding: 8px 12px; }
 .aramhex-app .detail-scroll .compact-augments td { padding: 5px 4px; }
 .aramhex-footer { padding: 12px 0; }
-@media (min-width: 1800px) and (min-height: 800px) {
+@media (min-width: 2400px) and (min-height: 1150px) {
   .aramhex-app { --section-gap: 24px; --section-pad: 24px; --row-gap: 12px; }
   .aramhex-app .workspace { gap: 20px; }
   .aramhex-app .overview { padding: 28px; }
@@ -563,3 +563,47 @@
 .aramhex-app .tabs > button:not(.active),
 .aramhex-app .rank:not(.top) { color: var(--scan-muted); }
 .aramhex-app .overview-augment-actions button { color: var(--scan-text); }
+
+/* 4K at 175% leaves about 2194 CSS pixels across, before browser chrome. */
+@media (min-width: 1800px) and (max-width: 2399px),
+       (min-width: 2400px) and (max-height: 1149px) {
+  .aramhex-app {
+    max-width: 1660px;
+    --game-icon-size: 36px;
+    --section-gap: 16px;
+    --section-pad: 16px;
+    --row-gap: 9px;
+  }
+  .aramhex-app > header { height: 48px; margin-bottom: 10px; }
+  .aramhex-app .workspace { gap: 14px; }
+  .aramhex-app .champion-row { padding: 5px 8px; margin-bottom: 2px; }
+  .aramhex-app .champion-label small { margin-top: 1px; }
+  .aramhex-app .champion-header { padding: 12px 20px; gap: 12px; }
+  .aramhex-app .champion-header > :is(.game-icon, .icon-fallback) {
+    width: 50px !important;
+    height: 50px !important;
+  }
+  .aramhex-app .champion-title h2 { font-size: 23px; }
+  .aramhex-app .metric strong { font-size: 24px; }
+  .aramhex-app .tabs { padding-inline: 20px; min-height: 42px; }
+  .aramhex-app .tabs > button { padding: 8px 14px; }
+  .aramhex-app .overview { padding: 16px 20px; }
+  .aramhex-app .overview-loadout > section { padding-block: 10px; gap: 7px; }
+  .aramhex-app .overview-loadout .spell-pair { padding: 4px 8px; }
+  .aramhex-app .overview-loadout .build-boots .situational { gap: 8px 12px; }
+  .aramhex-app .overview-augments { gap: 8px; }
+  .aramhex-app .overview-augment-actions button { height: 30px; }
+  .aramhex-app .overview-augment-grid > section { padding: 12px; }
+  .aramhex-app .overview-augment-grid h4 { padding-bottom: 6px; margin-bottom: 4px; }
+  .aramhex-app .detail-scroll .compact-augments td { padding-block: 4px; }
+  .aramhex-app .overview-build > h3 { margin-bottom: 8px; }
+  .aramhex-app .overview-core-builds { gap: 4px; }
+  .aramhex-app .overview-core-build { padding: 6px 0; }
+  .aramhex-app .route-stat { gap: 1px; }
+  .aramhex-app .route-stat small { line-height: 1.35; }
+  .aramhex-app .filters { padding: 14px 20px 10px; }
+  .aramhex-app .augment-search { margin: 0 20px 12px; }
+  .aramhex-app .item-stats-group { margin: 14px 20px; }
+  .aramhex-app .detail-scroll :is(td, th) { padding-block: 6px; }
+  .aramhex-footer { padding-block: 8px; }
+}

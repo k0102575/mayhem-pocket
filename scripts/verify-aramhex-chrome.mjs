@@ -356,17 +356,36 @@ export async function verifyChrome(root, profile, opts = {}) {
     await chrome.evaluate(selectChampion(first.name));
     await chrome.wait("!!document.querySelector('.overview-core-build')");
     checkOffline();
-    for (const [width, height] of [[3072, 1600], [2560, 1300], [1440, 800], [1024, 650], [600, 500]]) {
-      await chrome.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: width === 3072 ? 1.25 : width === 2560 ? 1.5 : 1, mobile: false});
-      await chrome.wait(`innerWidth === ${width}`);
+    for (const [width, height, deviceScaleFactor] of [
+      [3072, 1600, 1.25],
+      [2560, 1300, 1.5],
+      [2194, 1080, 1.75],
+      [2194, 1000, 1.75],
+      [1440, 800, 1],
+      [1024, 650, 1],
+      [600, 500, 1],
+    ]) {
+      await chrome.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor, mobile: false});
+      await chrome.wait(`innerWidth === ${width} && innerHeight === ${height} && devicePixelRatio === ${deviceScaleFactor}`);
       const measure = () => chrome.evaluate(`(()=>{const r = s => document.querySelector(s).getBoundingClientRect(); const a=r('.search'), b=r('.detail'); return {left:a.left, right:b.left, width:b.width, horizontal:document.documentElement.scrollWidth-innerWidth, size:document.querySelector('.champion-label') ? parseFloat(getComputedStyle(document.querySelector('.champion-label')).fontSize) : null}})()`);
       const initial = await measure();
       assert.ok(initial.horizontal <= 1, `Horizontal overflow at ${width}: ${JSON.stringify(initial)}`);
       if (width >= 1800) {
-        assert.ok(initial.size >= 18);
+        const compact = deviceScaleFactor === 1.75;
+        const iconSize = compact ? 36 : 44;
+        assert.equal(initial.size, compact ? 16 : 18);
         const sizes = await chrome.evaluate("[...document.querySelectorAll('.champion-row .game-icon, .overview .game-icon')].map(icon=>[icon.getBoundingClientRect().width,icon.getBoundingClientRect().height])");
-        assert.ok(sizes.length > 0 && sizes.every(([w,h])=>Math.abs(w-44)<1 && Math.abs(h-44)<1), `Consistent 44px icon sizes at ${width}`);
+        assert.ok(sizes.length > 0 && sizes.every(([w,h])=>Math.abs(w-iconSize)<1 && Math.abs(h-iconSize)<1), `Consistent ${iconSize}px icon sizes at ${width}`);
         assert.ok(await chrome.evaluate("(()=>{const e=document.querySelector('.detail-scroll'); return e.scrollHeight<=e.clientHeight+1})()"), "Default build fits the 4K viewport");
+        assert.ok(await chrome.evaluate(`(()=>{
+          const list = document.querySelector('.champion-list');
+          const detail = document.querySelector('.detail-scroll');
+          const top = document.querySelector('.search').getBoundingClientRect().top;
+          list.scrollTop = list.scrollHeight;
+          return (list.scrollHeight <= list.clientHeight || list.scrollTop > 0)
+            && document.querySelector('.search').getBoundingClientRect().top === top
+            && detail.scrollTop === 0 && detail.scrollWidth <= detail.clientWidth + 1;
+        })()`), `Independent list scrolling at ${width}x${height}`);
         await chrome.evaluate(input("챔피언 검색", "__no_match__"));
         await chrome.wait("document.querySelectorAll('.champion-row').length===0");
         assert.equal((await measure()).right, initial.right);

@@ -216,7 +216,7 @@ function App() {
             <input
               ref={search}
               aria-label="챔피언 검색"
-              placeholder="챔피언 검색 · 이름, 초성, 영문"
+              placeholder="이름 · 초성 · 영문 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
